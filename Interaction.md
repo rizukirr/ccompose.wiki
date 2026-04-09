@@ -1,0 +1,211 @@
+# Interaction — `Button`, `CC_Hovered`, `CC_Clicked`
+
+> *New in ccompose 0.2*
+
+ccompose's interaction helpers sit on top of Clay's `Clay_PointerOver()`. Every frame, `CC_Begin()` forwards the raylib mouse state into Clay, and three small pieces build on that:
+
+| Thing | What it is |
+| --- | --- |
+| `CC_Hovered("id")` | Macro — `true` while the mouse is over the element. |
+| `CC_Clicked("id")` | Macro — `true` on the frame the left mouse button was **pressed** while hovering the element. |
+| `Button("id", ...)` | Scoped-block macro, same shape as `Row`/`Column`/`Box`. Opens a `CLAY_LEFT_TO_RIGHT` element. Semantic alias that pairs with `CC_Hovered` / `CC_Clicked`. |
+
+ccompose follows the **immediate-mode query idiom** (like Dear ImGui): you declare the UI element and query its state by id. Clay tracks pointer state against the previous frame's layout, so the first frame a button becomes visible it will not register a hover until the next `CC_Begin` tick.
+
+## Typical pattern
+
+```c
+if (CC_Clicked("Save")) save_file();
+
+Button("Save",
+       .layout = { .padding        = PadAll(12),
+                   .childAlignment = { .x = AlignCenter(),
+                                       .y = AlignMiddle() } },
+       .backgroundColor = CC_Hovered("Save")
+                              ? Color( 80, 140, 220, 255)
+                              : Color( 40, 100, 200, 255),
+       .cornerRadius = RadiusAll(8)) {
+    Text("Save",
+         .textColor = Color(255, 255, 255, 255),
+         .fontSize  = 16);
+}
+```
+
+The `CC_Clicked` query can appear **before or after** the `Button` block — placement doesn't matter within the same frame, because the hover/click check runs against the previous frame's layout. Putting the query above the button keeps the handler close to the element it targets.
+
+## Why not a callback?
+
+ccompose deliberately does **not** expose an `.onClick = fn` field, because:
+
+1. `Clay_ElementDeclaration` is Clay's struct — we can't add fields to it without either wrapping (uglier ergonomics) or mirroring (fragile when Clay upgrades).
+2. Immediate-mode UI libraries are built around queries, not callbacks. Queries compose trivially with your app's state (`if (CC_Clicked(...)) state.page = ...`) and don't require threading a `void *userData` through every handler.
+3. The query pattern matches Dear ImGui, microui, and the other IMGUI-style libraries C developers are most likely coming from.
+
+If you want callback-style handling, use `Clay_OnHover()` directly — it takes a function pointer and `void *userData` and is called with a `Clay_PointerData` struct that distinguishes hover from press:
+
+```c
+static void on_save(Clay_ElementId id, Clay_PointerData data, void *ud) {
+    if (data.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME) save_file();
+}
+
+Button("Save", .backgroundColor = ...) {
+    Clay_OnHover(on_save, NULL);
+    Text("Save", ...);
+}
+```
+
+## `CC_Hovered`
+
+```c
+#define CC_Hovered(id_literal) Clay_PointerOver(CLAY_ID(id_literal))
+```
+
+Thin wrapper around `Clay_PointerOver(CLAY_ID(id))`. Returns `true` while the mouse cursor is over the element with the given string-literal id.
+
+```c
+Box("Ping",
+    .layout          = { .sizing = { Fixed(40), Fixed(40) } },
+    .backgroundColor = CC_Hovered("Ping")
+                           ? Color(80, 200, 80, 255)
+                           : Color(40, 120, 40, 255),
+    .cornerRadius    = RadiusAll(6)) { }
+```
+
+The id **must be a string literal** — `CLAY_ID` hashes it at compile time via `sizeof`. For runtime ids, use `Clay_PointerOver(CLAY_IDI("row", i))` or `Clay_PointerOver(Clay__HashString(s, 0))` directly.
+
+## `CC_Clicked`
+
+```c
+#define CC_Clicked(id_literal) \
+    (CC__MousePressedThisFrame() && CC_Hovered(id_literal))
+```
+
+Returns `true` on the single frame the user clicks (left mouse button transitions from up → down) while hovering the element. Short-circuits on the mouse-state check first, so the Clay hash is only computed on frames where there was actually a press.
+
+```c
+if (CC_Clicked("Delete")) confirm_delete();
+```
+
+`CC__MousePressedThisFrame()` is backed by `IsMouseButtonPressed(MOUSE_BUTTON_LEFT)` in the raylib backend and is a hard `false` in [headless mode](Headless-Mode), so `CC_Clicked` is always false in tests — use `Clay_SetPointerState()` directly if you need to simulate clicks.
+
+## `Button`
+
+```c
+#define Button(id_literal, ...) \
+    Element(CLAY_LEFT_TO_RIGHT, id_literal, __VA_ARGS__)
+```
+
+Button is a **semantic alias** for `Element(CLAY_LEFT_TO_RIGHT, ...)`. It has identical expansion to `Row` — same scoped-block shape, same full `Clay_ElementDeclaration` field access, no hidden styling, no implicit hover bump. The purpose is readability and the implied pairing with `CC_Hovered`/`CC_Clicked`.
+
+**Give it a non-empty id.** An empty-id Button (`Button("", ...)`) works as a plain LTR element, but `CC_Hovered("")` and `CC_Clicked("")` have nothing to target.
+
+### Anatomy
+
+```c
+Button("SaveBtn",
+       //            ─── Clay_ElementDeclaration fields ───
+       .layout          = { .padding        = PadAll(12),
+                            .childAlignment = { .x = AlignCenter(),
+                                                .y = AlignMiddle() } },
+       .backgroundColor = CC_Hovered("SaveBtn")  // visual hover feedback
+                              ? Color( 80, 140, 220, 255)
+                              : Color( 40, 100, 200, 255),
+       .cornerRadius    = RadiusAll(8),
+       .border          = { .color = Color(20, 60, 140, 255),
+                            .width = { .left = 1, .right = 1,
+                                       .top  = 1, .bottom = 1 } }) {
+    //  ─── children (just like a Row) ───
+    Text("Save",
+         .textColor = Color(255, 255, 255, 255),
+         .fontSize  = 16);
+}
+```
+
+## Recipes
+
+### Sidebar navigation
+
+Every entry is a `Button` whose idle background is fully transparent; on hover it fades in a darker surface, and a click rebinds the current page.
+
+```c
+static const char *current_page = "Home";
+
+static const CC_Color COLOR_TEXT        = {236, 236, 236, 255};
+static const CC_Color COLOR_HOVER       = { 48,  48,  58, 255};
+static const CC_Color COLOR_TRANSPARENT = {  0,   0,   0,   0};
+
+Column("Sidebar",
+       .layout = { .sizing = { Fixed(220), Grow() },
+                   .padding = PadAll(16),
+                   .childGap = 8 }) {
+
+    if (CC_Clicked("NavHome"))    current_page = "Home";
+    Button("NavHome",
+           .layout = { .sizing = { Grow(), Fit() },
+                       .padding = Pad(12, 12, 8, 8),
+                       .childAlignment = { .y = AlignMiddle() } },
+           .backgroundColor = CC_Hovered("NavHome")
+                                  ? COLOR_HOVER : COLOR_TRANSPARENT,
+           .cornerRadius = RadiusAll(6)) {
+        Text("Home", .textColor = COLOR_TEXT, .fontSize = 16);
+    }
+
+    if (CC_Clicked("NavSettings")) current_page = "Settings";
+    Button("NavSettings",
+           .layout = { .sizing = { Grow(), Fit() },
+                       .padding = Pad(12, 12, 8, 8),
+                       .childAlignment = { .y = AlignMiddle() } },
+           .backgroundColor = CC_Hovered("NavSettings")
+                                  ? COLOR_HOVER : COLOR_TRANSPARENT,
+           .cornerRadius = RadiusAll(6)) {
+        Text("Settings", .textColor = COLOR_TEXT, .fontSize = 16);
+    }
+}
+```
+
+### Pressed vs hovered state
+
+Use both flags to distinguish the two visual states — hover color + pressed color:
+
+```c
+CC_Color bg;
+if      (CC_Clicked("Save")) bg = Color(20,  60, 140, 255);   // darker on click
+else if (CC_Hovered("Save")) bg = Color(80, 140, 220, 255);
+else                         bg = Color(40, 100, 200, 255);
+
+Button("Save", .backgroundColor = bg, ...) { Text("Save", ...); }
+```
+
+Note that `CC_Clicked` is only true for a single frame (the press transition). For a true "held-down" look that tracks the mouse button for multiple frames, check `IsMouseButtonDown(MOUSE_BUTTON_LEFT) && CC_Hovered(...)` instead.
+
+### Toggle / checkbox
+
+```c
+static bool enabled = false;
+
+if (CC_Clicked("Toggle")) enabled = !enabled;
+
+Button("Toggle",
+       .layout = { .padding = PadAll(10), .childGap = 8,
+                   .childAlignment = { .y = AlignMiddle() } },
+       .backgroundColor = enabled
+                              ? Color(40, 140, 80, 255)
+                              : Color(60, 60, 70, 255),
+       .cornerRadius = RadiusAll(6)) {
+    Text(enabled ? "ON" : "OFF",
+         .textColor = Color(255,255,255,255), .fontSize = 14);
+}
+```
+
+## Gotchas
+
+- **Pointer state lags by one frame.** The first frame a new element is visible, `CC_Hovered` / `CC_Clicked` will return `false` even if the mouse is over it — because Clay compares against the *previous* frame's layout. Usually invisible at 60+ FPS.
+- **String literal only.** `Button("Save")` is fine; `char id[16]; Button(id)` is a compile error. Use `CLAY_IDI("row", i)` + raw Clay calls for dynamic ids.
+- **`CC_Clicked` is edge-triggered.** It only returns `true` for one frame per click. Store the result if you need to react in multiple places:
+
+  ```c
+  bool save_clicked = CC_Clicked("Save");
+  if (save_clicked) save_file();
+  if (save_clicked) show_toast();
+  ```
+- **No double-click / right-click built in.** Use `GetMouseButtonPressed()` and the relevant raylib/Clay APIs directly.

@@ -1,1 +1,79 @@
-Welcome to the ccompose wiki!
+# ccompose
+
+**ccompose** is a small C11 wrapper around [Clay](https://github.com/nicbarker/clay) that gives Clay's immediate-mode layout engine a Jetpack-Compose-shaped, declarative block syntax. It ships with an optional bundled [raylib](https://www.raylib.com/) rendering backend.
+
+```c
+#include "ccompose.h"
+
+int main(void) {
+    CC_SetWindow(960, 640, "Hello");
+    CC_Init();
+    while (CC_Running()) {
+        CC_Begin();
+        Column("Root",
+               .layout = { .sizing = { Grow(), Grow() },
+                           .padding = PadAll(24),
+                           .childAlignment = { .x = AlignCenter(),
+                                               .y = AlignMiddle() } },
+               .backgroundColor = Color(18, 18, 20, 255)) {
+            Text("Hello, ccompose!",
+                 .textColor = Color(255, 255, 255, 255),
+                 .fontSize  = 32);
+        }
+        CC_End();
+    }
+    CC_Shutdown();
+    return 0;
+}
+```
+
+> ⚠️ **Status: pre-release.** Clay itself is stable; ccompose's own surface (macros, lifecycle helpers, build layout) may still shift between minor versions. Pin the commit you depend on if you care.
+
+## Key ideas
+
+- **No hidden state.** Every container macro (`Column`, `Row`, `Box`, `Button`) opens a real Clay element. Every field you set is a designated initializer on Clay's own `Clay_ElementDeclaration` — no wrapper struct, no field renaming.
+- **Scoped blocks.** Containers are a single-iteration `for` loop under the hood, so `Column(...) { ... }` reads like Compose/JSX but compiles as plain C11.
+- **Optional backend.** The raylib renderer is bundled and selected by default; build with `-DCCOMPOSE_BACKEND_RAYLIB=OFF` for headless / CI / tests.
+- **Zero per-frame allocation.** Clay owns the layout arena; ccompose adds no additional allocations after `CC_Init()`.
+
+## Navigation
+
+### Getting started
+- **[Getting Started](Getting-Started)** — build on Linux / macOS / Windows, first program, headless build
+- **[Lifecycle](Lifecycle)** — `CC_Init`, the frame loop, fonts, window configuration
+- **[Architecture](Architecture)** — how ccompose, Clay, and raylib fit together
+
+### Building UI
+- **[Containers](Containers)** — `Column`, `Row`, `Box`, `Element` and the control-flow rules
+- **[Text](Text)** — `Text` vs `TextN`, font loading, wrap & alignment
+- **[Layout](Layout)** — sizing (`Fit` / `Grow` / `Fixed` / `Percent`), padding, child gap, alignment
+- **[Styling](Styling)** — background, corner radius, borders, images, aspect ratio
+- **[Interaction](Interaction)** — `Button`, `CC_Hovered`, `CC_Clicked` *(new in 0.2)*
+- **[Floating](Floating)** — tooltips, modals, anchored overlays
+- **[Scroll & Clip](Scroll)** — scrollable regions and pointer-persistent offsets
+
+### Reference
+- **[Headless Mode](Headless-Mode)** — `CCOMPOSE_NO_BACKEND`, CI & test patterns
+- **[Troubleshooting](Troubleshooting)** — common build & runtime mistakes
+
+## Minimum viable program
+
+One container, one text leaf, default raylib font, no custom flags:
+
+```c
+CC_SetWindow(800, 600, "hi");
+CC_Init();
+while (CC_Running()) {
+    CC_Begin();
+    Column("Root",
+           .layout = { .sizing = { Grow(), Grow() },
+                       .childAlignment = { .x = AlignCenter(),
+                                           .y = AlignMiddle() } }) {
+        Text("hi", .textColor = Color(255,255,255,255), .fontSize = 48);
+    }
+    CC_End();
+}
+CC_Shutdown();
+```
+
+See [Getting Started](Getting-Started) for the CMake commands and platform notes.
