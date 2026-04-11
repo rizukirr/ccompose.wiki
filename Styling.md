@@ -4,14 +4,31 @@ Visual surface fields are set as top-level members of the element declaration �
 
 ## Colors
 
-`Color(r, g, b, a)` constructs a `Clay_Color` with 0–255 channels, alpha included:
+`Color(r, g, b, a)` constructs a `CC_Color` with 0–255 channels, alpha included:
 
 ```c
 Color(18, 18, 20, 255)    // opaque near-black
 Color(255, 0, 0, 128)     // translucent red
 ```
 
-It's a compound-literal macro, so it's usable anywhere a `Clay_Color` is expected — element declarations, text styles, borders, overlays. There's no separate `CC_Color` constructor; the type alias `CC_Color` is a typedef of `Clay_Color`.
+It's a compound-literal macro, so it's usable anywhere a `CC_Color` is expected — element declarations, text styles, borders, overlays. `CC_Color` is a typedef of `Clay_Color`; both spellings are interchangeable.
+
+### Hex form
+
+`ColorHex(rgb)` and `ColorHexA(rgba)` take CSS-style hex literals and unpack them into a `CC_Color` at compile time. Use them when you want to paste palette values straight out of a design tool.
+
+```c
+.backgroundColor = ColorHex(0x1E1E22),           // opaque, alpha = 255
+.textColor       = ColorHex(0xECECEC),
+.overlayColor    = ColorHexA(0x00000020),        // 12.5% black wash
+```
+
+- **`ColorHex(0xRRGGBB)`** — three-byte RGB, alpha forced to `255`.
+- **`ColorHexA(0xRRGGBBAA)`** — four-byte RGBA, alpha in the bottom byte.
+
+Two macros rather than one because a single `0x1E1E22` hex literal can't disambiguate RGB from RGBA — guessing from magnitude would be fragile. Pick the macro that matches your intent and the call site stays unambiguous.
+
+Both macros are pure preprocessor: they expand to a `CC_Color` compound literal with zero runtime cost, work in headless builds, and don't depend on raylib's own `GetColor` (which returns raylib's `Color` struct, not `CC_Color`).
 
 ## Background and overlay
 
