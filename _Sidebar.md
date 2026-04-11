@@ -10,6 +10,7 @@
 ### Building UI
 - [Containers](Containers)
 - [Text](Text)
+- [Images](Images)
 - [Layout](Layout)
 - [Styling](Styling)
 - [Interaction](Interaction)

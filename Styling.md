@@ -1,6 +1,6 @@
 # Styling
 
-Visual surface fields are set as top-level members of the element declaration — they live alongside `.layout`, not nested inside it. This page covers backgrounds, corner radius, borders, images, and aspect ratio.
+Visual surface fields are set as top-level members of the element declaration — they live alongside `.layout`, not nested inside it. This page covers backgrounds, corner radius, borders, and aspect ratio. For images, see the dedicated [Images](Images) page.
 
 ## Colors
 
@@ -21,7 +21,7 @@ Box("Card",
     .overlayColor    = Color(0, 0, 0, 32))        // 12% black wash over everything
 ```
 
-- **`.backgroundColor`** — base fill. If you also set `.image`, this color acts as a tint on the image.
+- **`.backgroundColor`** — base fill. On an `Image` element, this color acts as a tint on the texture — see [Images](Images).
 - **`.overlayColor`** — a translucent color blended over the element **and all its descendants**. Think of it as the "mix" operator in GLSL — useful for dimming a panel without touching each child's colors.
 
 ## Corner radius
@@ -90,31 +90,15 @@ Borders honor `.cornerRadius` — a rounded-corner element with a border gets a 
 
 ## Images
 
-Images piggy-back on any container via `.image`. The payload is an opaque `void *` that the renderer interprets — in the bundled raylib backend that's a `Texture2D *`.
+Image rendering has its own dedicated macro, `Image("id", CC_ImageRef*, ...)`, on its own page. Scale modes (`ImgFill` / `ImgFit` / `ImgCrop`), rounded-corner masking, tinting, and texture loading via `CC_LoadImage` / `CC_UnloadImage` all live there — see [Images](Images).
 
 ```c
-Box("Avatar",
-    .layout          = { .sizing = { Fixed(64), Fixed(64) } },
-    .backgroundColor = Color(255, 255, 255, 255),   // tint (white = identity)
-    .image           = { .imageData = &avatar_texture },
-    .cornerRadius    = RadiusAll(999)) {            // circular mask
-}
+Texture2D avatar = CC_LoadImage("resources/avatar.png");
+/* ... */
+Image("Avatar", ImgCrop(&avatar),
+      .layout       = {.sizing = {Fixed(64), Fixed(64)}},
+      .cornerRadius = RadiusAll(999));
 ```
-
-Loading a `Texture2D` with raylib is unchanged — ccompose re-exposes raylib's full API:
-
-```c
-Texture2D avatar = LoadTexture("resources/avatar.png");
-SetTextureFilter(avatar, TEXTURE_FILTER_BILINEAR);
-// ...use as .imageData = &avatar...
-UnloadTexture(avatar);   // before CC_Shutdown
-```
-
-Notes:
-
-- The `.imageData` pointer must remain valid until `CC_End()` returns for the frame that used it.
-- `.backgroundColor` tints the image — `Color(255,255,255,255)` draws it unchanged; `Color(255,128,128,255)` tints red.
-- `.image` turns the element into an `IMAGE` render command. Children are still laid out normally — you can stack text on top of an image by using `Box("...", .image = ..., ...)` with children inside the block, or use the [Floating](Floating) pattern for overlays.
 
 ## Aspect ratio
 
