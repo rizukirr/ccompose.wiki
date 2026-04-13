@@ -16,6 +16,7 @@
 - [Interaction](Interaction)
 - [Floating](Floating)
 - [Scroll & Clip](Scroll)
+- [Transitions](Transitions)
 
 ### Reference
 - [Headless Mode](Headless-Mode)

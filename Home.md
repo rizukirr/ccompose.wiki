@@ -52,6 +52,7 @@ int main(void) {
 - **[Interaction](Interaction)** — `Button`, `CC_Hovered`, `CC_Clicked` *(new in 0.2)*
 - **[Floating](Floating)** — tooltips, modals, anchored overlays
 - **[Scroll & Clip](Scroll)** — scrollable regions and pointer-persistent offsets
+- **[Transitions](Transitions)** — `DefineTransition`, slide/fade presets, easing functions
 
 ### Reference
 - **[Headless Mode](Headless-Mode)** — `CCOMPOSE_NO_BACKEND`, CI & test patterns
