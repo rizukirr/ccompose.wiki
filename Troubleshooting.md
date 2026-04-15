@@ -106,6 +106,29 @@ if (show_sidebar) {
 }
 ```
 
+### `An element with this ID was already previously declared during this layout`
+
+You reused the same literal id for two different elements in the same frame. Clay requires ids to be globally unique per layout.
+
+```c
+// ❌ both Column and the Box inside PrayerCard use "Spacer"
+Row("Toolbar") {
+    Box("Spacer", .layout = { .sizing = { Grow(), Fit() } });
+}
+Column("PrayerCard") {
+    Box("Spacer", .layout = { .sizing = { Fit(), Grow() } });
+}
+```
+
+Fix — prefer an anonymous leaf when the element is pure layout filler:
+
+```c
+Row("Toolbar")      { HSpacer(); }
+Column("PrayerCard") { VSpacer(); }
+```
+
+See [Spacer & Divider](Spacer-and-Divider). For named elements that legitimately repeat (list rows, buttons in a grid), fall back to Clay's `CLAY_IDI("row", i)` and raw `CLAY({ ... })` blocks — the ccompose macros only accept string literals.
+
 ### `CLAY_ERROR_TYPE_ELEMENTS_CAPACITY_EXCEEDED`
 
 Clay's element pool is full. Raise the cap after `CC_Init()`:

@@ -227,3 +227,5 @@ Use **stable, non-empty** IDs for elements that need any of:
 Use `""` for throwaway containers where none of those apply. Clay still hashes an internal ID for layout bookkeeping — the visual result is identical either way.
 
 For runtime-generated IDs (e.g. list rows with per-item indices), use Clay's `CLAY_IDI("row", i)` directly and pair with raw `CLAY()`/`Clay_PointerOver` calls — the ccompose macros only accept string literals.
+
+For pure layout filler (gaps, separators) that doesn't need hover, click, or scroll identity, prefer the anonymous leaf macros — see [Spacer & Divider](Spacer-and-Divider). They avoid the duplicate-ID error you'll hit if you reuse a literal like `"Spacer"` across components.
