@@ -12,10 +12,12 @@
 - [Text](Text)
 - [Images](Images)
 - [Layout](Layout)
+- [Spacer & Divider](Spacer-and-Divider)
 - [Styling](Styling)
 - [Interaction](Interaction)
 - [Floating](Floating)
 - [Scroll & Clip](Scroll)
+- [Custom Drawing](Custom-Drawing)
 - [Transitions](Transitions)
 
 ### Reference
