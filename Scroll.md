@@ -30,8 +30,8 @@ Column("List",
                    .childOffset = { 0, state.scroll_y } }) {
     for (int i = 0; i < 500; ++i) {
         char buf[32];
-        int  len = snprintf(buf, sizeof buf, "Item %d", i);
-        TextN(buf, len, .textColor = Color(230,230,230,255), .fontSize = 14);
+        snprintf(buf, sizeof buf, "Item %d", i);
+        Text(buf, .textColor = Color(230,230,230,255), .fontSize = 14);
     }
 }
 ```

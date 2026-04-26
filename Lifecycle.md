@@ -76,7 +76,7 @@ CC_SetWindowFlags(FLAG_WINDOW_RESIZABLE |
                   FLAG_VSYNC_HINT);
 ```
 
-### `void CC_SetBackground(Clay_Color color)`
+### `void CC_SetBackground(CC_Color color)`
 
 Sets the clear color used by `CC_End()`. Unlike the window options, this applies on every frame from now on — call it again at any time to change it.
 
@@ -127,7 +127,7 @@ Loaded fonts are unloaded automatically by `CC_Shutdown()`. In headless mode thi
 
 ### `int CC_LoadGlobalFont(const char *path, int base_size)`
 
-Same as `CC_LoadFont`, but also stores the returned slot id as the **global default** font. `Text()` / `TextN()` calls that omit `.fontId` (or pass `.fontId = 0`) use this global id instead of raylib's default font.
+Same as `CC_LoadFont`, but also stores the returned slot id as the **global default** font. `Text()` calls that omit `.fontId` (or pass `.fontId = 0`) use this global id instead of raylib's default font.
 
 ```c
 CC_LoadGlobalFont("resources/Inter-Regular.ttf", 16);
@@ -141,6 +141,26 @@ Text("Manual override",  .fontId   = FONT_MONO, .fontSize = 14,
 ### `int CC_GetGlobalFontId(void)`
 
 Returns the currently configured global font id (default: `0`).
+
+### `int CC_LoadGlobalFontColor(CC_Color color)`
+
+Sets the **global text color** used by every `Text()` element. Defaults to `ColorHex(0xFFFFFF)` (opaque white).
+
+```c
+CC_LoadGlobalFontColor(ColorHex(0xDCDCDC));
+// or:
+CC_LoadGlobalFontColor((CC_Color){220, 220, 220, 255});
+
+Text("Status", .fontSize = 16);   // renders with the global color
+```
+
+Per-call `.textColor` on `Text()` overrides this global. Use `CC_LoadGlobalFontColor()` to set the project-wide default and skip passing `.textColor` on every call.
+
+Returns `0`. Safe to call before or after `CC_Init()`. Works the same in headless mode — the value is stored and flows into emitted text render commands.
+
+### `CC_Color CC_GetGlobalFontColor(void)`
+
+Returns the currently configured global text color (default: `ColorHex(0xFFFFFF)`). Same behavior in both backends.
 
 ## Headless helpers
 

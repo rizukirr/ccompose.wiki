@@ -1,30 +1,28 @@
 # Text
 
-`Text` and `TextN` emit text **leaf** elements. Unlike containers, they are not scoped blocks — they are single statements that add one render command to Clay's layout.
+`Text` emits a text **leaf** element. Unlike containers, it is not a scoped block — it is a single statement that adds one render command to Clay's layout.
 
-## `Text` vs `TextN`
+## `Text`
 
 ```c
 Text("Hello, world!",
      .textColor = Color(255, 255, 255, 255),
      .fontSize  = 32);
-
-const char *name = user_name();
-TextN(name, strlen(name),
-      .textColor = Color(220, 220, 220, 255),
-      .fontSize  = 16);
 ```
 
-- **`Text("literal", ...)`** — requires a true string literal. Length is computed at compile time via `sizeof`, and Clay stores the chars pointer with `.isStaticallyAllocated = true` so its measure cache can key on pointer identity for free.
-- **`TextN(chars, length, ...)`** — takes a runtime `(chars, length)` pair for dynamic strings: string slices, `snprintf`'d buffers, UTF-8 chunks, tokenized text.
+`Text(str, ...)` accepts any NUL-terminated `const char *` — string literal, stack buffer, or pointer into another string. Internally it routes the string through `CC_StrIntern()`, which copies the bytes into a process-lifetime string pool and hands Clay a stable pointer with `.isStaticallyAllocated = true`. That means:
 
-Clay does **not** copy the chars. The pointer must remain valid at least until `Clay_EndLayout()` — i.e. until `CC_End()` returns. Stack buffers inside the current frame's build function are fine; pointers to freed memory are not.
+- Caller buffers do **not** need to outlive the frame — interning copies the bytes.
+- String literals get the best cache behavior (the same literal interns to the same pointer).
+- Dynamic strings (`snprintf`, slicing, UTF-8 chunks) work out of the box:
 
 ```c
 char buf[64];
-int len = snprintf(buf, sizeof buf, "FPS: %d", fps);
-TextN(buf, len, .textColor = Color(200,200,200,255), .fontSize = 12);
+snprintf(buf, sizeof buf, "FPS: %d", fps);
+Text(buf, .textColor = Color(200,200,200,255), .fontSize = 12);
 ```
+
+The intern pool grows as you add new strings — fine for UI labels, not a place to dump megabytes of unique text per frame.
 
 ## Style fields
 
@@ -69,7 +67,7 @@ Text("code", .fontId = FONT_MONO, .fontSize = 14,
              .textColor = Color(180,180,180,255));
 ```
 
-### Font-id precedence inside `Text`/`TextN`
+### Font-id precedence inside `Text`
 
 1. If `.fontId` is non-zero → explicit value wins.
 2. Otherwise → ccompose injects `CC_GetGlobalFontId()`.
@@ -110,15 +108,20 @@ Column("Banner",
 
 ## Colors
 
-Text colors use the same `Color(r, g, b, a)` helper as everywhere else in ccompose — 0–255 per channel, alpha included:
+Text color comes from a **global default** that you can override per-call.
+
+Set the project-wide default once with `CC_LoadGlobalFontColor()` (defaults to `ColorHex(0xFFFFFF)`):
 
 ```c
-Text("error",
-     .textColor = Color(230, 80, 80, 255),
-     .fontSize  = 14);
+CC_LoadGlobalFontColor(ColorHex(0xDCDCDC));   // global default
+
+Text("Status", .fontSize = 14);                            // uses global (220,220,220,255)
+Text("error",  .fontSize = 14, .textColor = Color(230, 80, 80, 255));   // per-call override
 ```
+
+Per-call `.textColor` wins over the global. See [Lifecycle](Lifecycle#int-cc_loadglobalfontcolorcc_color-color) for the global color API.
 
 ## Performance notes
 
-- Clay caches text measurements by `(chars-pointer, length, font, size)`. `Text("literal", ...)` gets the best cache behavior because the pointer is stable. `TextN(dynamic_buf, ...)` is recomputed whenever the buffer address changes, which is fine but slightly more expensive.
+- Clay caches text measurements by `(chars-pointer, length, font, size)`. `Text("literal", ...)` gets the best cache behavior because the pointer is stable. Dynamic buffers are recomputed whenever the buffer address changes, which is fine but slightly more expensive.
 - Extremely large text blocks can exhaust Clay's measure cache. If you hit `CLAY_ERROR_TYPE_TEXT_MEASUREMENT_CAPACITY_EXCEEDED`, call `Clay_SetMaxMeasureTextCacheWordCount(n)` after `CC_Init()`.

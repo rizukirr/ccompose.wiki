@@ -139,7 +139,9 @@ These take effect on the **next** arena reset — i.e. the next `CC_Begin` — n
 
 Up to `CC_MAX_FONTS` (16) custom slots plus slot 0 (the raylib default font). Fonts are loaded with `CC_LoadFont` / `CC_LoadGlobalFont` **after** `CC_Init` so raylib has an active GL context. The font array is walked by `Clay_Raylib_Render` to resolve `fontId` → `Font`.
 
-`CC_LoadGlobalFont` additionally stores a "global" slot id that `Text`/`TextN` use when `.fontId` is zero. This means a `CC_LoadGlobalFont("...")` call at startup lets the rest of your code omit `.fontId` entirely.
+`CC_LoadGlobalFont` additionally stores a "global" slot id that `Text` uses when `.fontId` is zero. This means a `CC_LoadGlobalFont("...")` call at startup lets the rest of your code omit `.fontId` entirely.
+
+A parallel `CC_LoadGlobalFontColor` / `CC_GetGlobalFontColor` pair stores a default text color (initialized to `ColorHex(0xFFFFFF)`) that `Text` falls back to when `.textColor` is omitted. Both globals are plain file-scope statics in `src/ccompose.c` — no Clay state, no per-frame cost.
 
 ## Build targets
 

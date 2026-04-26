@@ -25,9 +25,11 @@ The headless library compiles from the same `src/ccompose.c` — the backend cod
 | --- | --- | --- |
 | `CC_SetWindow` | sets window size/title | no-op |
 | `CC_SetWindowFlags` | sets raylib flags | no-op |
-| `CC_SetBackground` | sets clear color | no-op |
+| `CC_SetBackground` | sets clear color (drawn each frame) | stores the value (no draw) |
 | `CC_LoadFont` / `CC_LoadGlobalFont` | loads font, returns slot id | always returns `-1` |
-| `CC_GetGlobalFontId` | returns configured id | always `0` |
+| `CC_GetGlobalFontId` | returns configured id | returns `0` (no font ever loads) |
+| `CC_LoadGlobalFontColor` | stores global text color | stores the value (still flows into emitted text commands) |
+| `CC_GetGlobalFontColor` | returns stored color | returns stored color (defaults to white) |
 | `CC_Running` | `!WindowShouldClose()` | always `true` |
 | `CC_Begin` | reads mouse/keyboard/wheel into Clay | just calls `Clay_BeginLayout()` |
 | `CC_End` | renders via Clay_Raylib_Render | returns commands without drawing |
@@ -35,6 +37,8 @@ The headless library compiles from the same `src/ccompose.c` — the backend cod
 | `CC_SetViewport` | overridden by `CC_Begin` from window size | **used** — drives Clay's layout dimensions |
 
 Because `CC_Running()` always returns `true` in headless mode, **your code has to break out of the loop itself** — or run a single frame with no loop at all.
+
+> **Why the value-storing entries above matter.** Clay is just a layout engine — it always emits the configured colors and font ids into the `CC_RenderCommandArray` returned by `CC_End()`, regardless of whether anything draws them. Tests can call `CC_LoadGlobalFontColor()` / `CC_SetBackground()` and then inspect the emitted commands' `.config->textColor` / clear color exactly as if a renderer were attached.
 
 ## Minimal headless program
 
@@ -73,7 +77,7 @@ int main(void) {
 
 ## Text measurement in headless
 
-When the raylib backend is disabled, there's no `Raylib_MeasureText` callback to install. ccompose wires up a simple fallback that approximates width from `font_size * 0.5 * char_count`. This is *not* accurate — it's enough to make layout deterministic for tests but won't match pixel-perfect rendered width.
+When the raylib backend is disabled, there's no `Raylib_MeasureText` callback to install. ccompose wires up a simple fallback that approximates width from `font_size * 0.5 * char_count` (with `font_size` defaulting to `14.0` when `.fontSize` is `0`). This is *not* accurate — it's enough to make layout deterministic for tests but won't match pixel-perfect rendered width.
 
 If you need accurate measurement in headless mode (e.g. snapshot tests against rendered baselines), install your own measure function after `CC_Init()`:
 

@@ -45,7 +45,7 @@ int main(void) {
 
 ### Building UI
 - **[Containers](Containers)** — `Column`, `Row`, `Box`, `Element` and the control-flow rules
-- **[Text](Text)** — `Text` vs `TextN`, font loading, wrap & alignment
+- **[Text](Text)** — the `Text` macro, font loading, global color, wrap & alignment
 - **[Images](Images)** — `Image`, `CC_ImageRef`, scale modes, rounded corners, texture loading
 - **[Layout](Layout)** — sizing (`Fit` / `Grow` / `Fixed` / `Percent`), padding, child gap, alignment
 - **[Styling](Styling)** — background, corner radius, borders, aspect ratio

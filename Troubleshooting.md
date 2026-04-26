@@ -4,22 +4,6 @@ Common build and runtime mistakes, with fixes.
 
 ## Compile errors
 
-### `error: expected expression before '...'` inside a `Text("foo", ...)` call
-
-`Text()` is a macro that requires a **string literal** — it computes the length at compile time via `sizeof`. Passing a `const char *` or `char[]` variable fails:
-
-```c
-const char *title = "Hello";
-Text(title, .fontSize = 16, ...);     // ❌ compile error
-```
-
-Use `TextN` with an explicit length instead:
-
-```c
-TextN(title, (int)strlen(title),
-      .fontSize = 16, .textColor = Color(255,255,255,255));
-```
-
 ### `error: initializer element is not a constant expression` on an id
 
 The container/button macros require a **string literal** for the id — they enforce this via C's literal-concatenation rule (`"" id ""`), which only works when `id` is itself a literal. These all fail:
