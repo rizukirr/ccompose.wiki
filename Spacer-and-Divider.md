@@ -1,10 +1,11 @@
 # Spacer & Divider
 
-Four leaf macros for inserting flexible gaps and visual separators. Unlike containers, these take no ID and no child block — they're single-statement calls and are **safe to use in loops**.
+Five leaf macros for inserting flexible gaps and visual separators. Unlike containers, these take no ID and no child block — they're single-statement calls and are **safe to use in loops**.
 
 ```c
 HSpacer();                                    // grows horizontal
 VSpacer();                                    // grows vertical
+Spacer(.width = Grow(), .height = Fixed(12)); // explicit per-axis sizing
 HDivider();                                   // 1px horizontal line, default grey
 HDivider(.thickness = 2, .color = Color(...)); // styled horizontal line
 VDivider();                                   // 1px vertical line
@@ -55,6 +56,30 @@ Column("Card",
 ```
 
 Using `HSpacer` inside a `Column` (or `VSpacer` inside a `Row`) has no visible effect — growth only applies on the parent's main axis.
+
+## Spacer (per-axis sizing)
+
+`HSpacer` / `VSpacer` hard-code their sizing. When you want a different shape — a fixed-height gap, a percentage spacer, or grow on both axes — use `Spacer(.width, .height)` and pass any sugar helper (`Fit()`, `Grow()`, `Fixed(n)`, `Percent(p)`):
+
+```c
+Spacer();                                       // fit / fit — zero-sized stub
+Spacer(.width  = Grow());                       // like HSpacer
+Spacer(.height = Grow());                       // like VSpacer
+Spacer(.width  = Grow(), .height = Grow());     // grow on both axes (fills parent)
+Spacer(.height = Fixed(12));                    // 12px vertical gap in a Column
+Spacer(.width  = Percent(0.25f));               // 25% of parent's width
+```
+
+Both fields default to `Fit()` — `Clay_SizingAxis` zero-initialises to `CLAY__SIZING_TYPE_FIT == 0`, so any axis you omit shrink-wraps. The opts struct:
+
+```c
+typedef struct {
+    Clay_SizingAxis width;   // default Fit()
+    Clay_SizingAxis height;  // default Fit()
+} CC_SpacerOpts;
+```
+
+`Spacer` is the same anonymous leaf as `HSpacer` / `VSpacer`, so it's loop-safe and has no ID, hover, or click hook.
 
 ## HDivider / VDivider
 
