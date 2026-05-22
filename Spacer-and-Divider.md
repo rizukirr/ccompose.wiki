@@ -14,9 +14,9 @@ VDivider(.thickness = 2, .color = Color(...)); // styled vertical line
 
 ## Why leaves, not containers
 
-ccompose's `Column` / `Row` / `Box` macros require a string-literal ID for hover, click, scroll persistence, and floating anchoring (see [Containers → ID guidance](Containers#id-guidance)). A spacer or divider never needs any of that — it's pure layout filler.
+ccompose's `Column` / `Row` / `Box` macros take a string ID that has to be unique per frame if you want to target it from hover, click, scroll persistence, or floating anchoring (see [Containers → ID guidance](Containers#id-guidance)). A spacer or divider never needs any of that — it's pure layout filler.
 
-If you reused the literal `"Spacer"` across multiple components in the same frame, Clay would emit:
+If you reused the id `"Spacer"` across multiple components in the same frame, Clay would emit:
 
 ```
 ccompose/clay error: An element with this ID was already previously declared during this layout.

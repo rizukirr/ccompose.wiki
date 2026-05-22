@@ -69,7 +69,7 @@ if (show_sidebar) {
 
 ### `An element with this ID was already previously declared during this layout`
 
-You reused the same literal id for two different elements in the same frame. Clay requires ids to be globally unique per layout.
+You reused the same id (ids hash by content, so this also happens with `snprintf`'d strings that produce the same bytes) for two different elements in the same frame. Clay requires ids to be globally unique per layout.
 
 ```c
 // ❌ both Column and the Box inside PrayerCard use "Spacer"

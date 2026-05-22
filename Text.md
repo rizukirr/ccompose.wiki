@@ -127,5 +127,5 @@ Per-call `.textColor` wins over the global. See [Lifecycle](Lifecycle#int-cc_loa
 
 ## Performance notes
 
-- Clay caches text measurements by `(chars-pointer, length, font, size)`. `Text("literal", ...)` gets the best cache behavior because the pointer is stable. Dynamic buffers are recomputed whenever the buffer address changes, which is fine but slightly more expensive.
+- Clay caches text measurements by `(chars-pointer, length, font, size)`. Because `Text(...)` routes every string through `CC_StrIntern`, two calls with the *same content* always see the same interned pointer — so a `snprintf`'d `"FPS: 60"` hits the same cache entry as the literal `"FPS: 60"`. New content (one new value per frame) misses the cache and gets measured fresh; that's expected and cheap.
 - Extremely large text blocks can exhaust Clay's measure cache. If you hit `CLAY_ERROR_TYPE_TEXT_MEASUREMENT_CAPACITY_EXCEEDED`, call `Clay_SetMaxMeasureTextCacheWordCount(n)` after `CC_Init()`.

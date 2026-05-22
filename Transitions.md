@@ -234,7 +234,7 @@ The `CC_TransitionState` enum (alias for `Clay_TransitionState`) describes where
 | `CC_TRANSITION_STATE_TRANSITIONING` | Element is mid-transition (e.g. animating between two positions on subsequent frames). |
 | `CC_TRANSITION_STATE_EXITING` | Element was removed; exit callback runs the lerp until it returns `true`. |
 
-You'll mostly interact with these through `DefineTransition`'s `.handler` — the `args.state` field on each callback tells you which phase you're in.
+You'll mostly interact with these through `DefineTransition`'s `.handler` — the `args.transitionState` field on each callback tells you which phase you're in.
 
 ## CC_* type aliases
 
