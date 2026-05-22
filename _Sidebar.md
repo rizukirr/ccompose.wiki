@@ -21,5 +21,6 @@
 - [Transitions](Transitions)
 
 ### Reference
+- [Raylib Integration](Raylib-Integration)
 - [Headless Mode](Headless-Mode)
 - [Troubleshooting](Troubleshooting)
