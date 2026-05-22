@@ -11,10 +11,10 @@ Box(   "id", .field = value, ...) { children }
 Element(direction, "id", .field = value, ...) { children }
 ```
 
-- **First argument**: a **string literal** ID. Pass `""` for anonymous elements — Clay still generates an internal ID for layout bookkeeping, but you can't target `""` from `Clay_OnHover`, `Clay_PointerOver`, scroll-offset persistence, or floating `.parentId` anchoring.
+- **First argument**: an ID — any `const char *` (string literal, stack buffer, `snprintf`'d string). The pointer is interned via `CC_StrIntern` and hashed into a Clay element id. Pass `""` for anonymous elements — Clay still generates an internal ID for layout bookkeeping, but you can't target `""` from `Clay_OnHover`, `Clay_PointerOver`, scroll-offset persistence, or floating `.parentId` anchoring.
 - **Remaining arguments**: designated initializers on Clay's own `Clay_ElementDeclaration` struct. **Every Clay field is available** — ccompose doesn't wrap or rename anything.
 
-The string-literal constraint is enforced at compile time. Passing a `const char *`, `NULL`, or an integer gives you a compile error right at the call site.
+Ids hash by content, not by pointer identity — two source sites passing the same `const char *` contents address the same element. Inside loops, format unique ids per iteration with `snprintf` (or fall back to Clay's `CLAY_IDI("row", i)` + raw `CLAY({ ... })` if you want index-offset hashing for free).
 
 ## Column
 
@@ -226,6 +226,16 @@ Use **stable, non-empty** IDs for elements that need any of:
 
 Use `""` for throwaway containers where none of those apply. Clay still hashes an internal ID for layout bookkeeping — the visual result is identical either way.
 
-For runtime-generated IDs (e.g. list rows with per-item indices), use Clay's `CLAY_IDI("row", i)` directly and pair with raw `CLAY()`/`Clay_PointerOver` calls — the ccompose macros only accept string literals.
+For runtime-generated IDs (e.g. list rows with per-item indices), format the id with `snprintf` and pass it like any other string — the ccompose macros accept any `const char *`:
+
+```c
+for (int i = 0; i < count; ++i) {
+    char id[24];
+    snprintf(id, sizeof id, "row-%d", i);
+    Column(id, .layout = { ... }) { /* ... */ }
+}
+```
+
+If you'd rather hash by `(label, index)` without formatting, fall back to Clay's `CLAY_IDI("row", i)` + raw `CLAY({ ... })` blocks.
 
 For pure layout filler (gaps, separators) that doesn't need hover, click, or scroll identity, prefer the anonymous leaf macros — see [Spacer & Divider](Spacer-and-Divider). They avoid the duplicate-ID error you'll hit if you reuse a literal like `"Spacer"` across components.

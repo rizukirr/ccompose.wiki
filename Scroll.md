@@ -20,7 +20,7 @@ This is the "CSS `overflow: hidden`" equivalent. Without `.clip`, Clay lets chil
 
 ## Scrollable list — `CC_Scroll` (recommended)
 
-> *New in ccompose 0.3*
+> *Added in v0.0.1-alpha01*
 
 Hold scroll state in a caller-owned `CC_Scroll` and call `CC_ScrollUpdate` once per frame *before* the layout block. ccompose handles wheel + click-drag input and clamps the offset against Clay's measured content size from the previous frame.
 

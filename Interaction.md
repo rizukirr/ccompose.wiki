@@ -1,7 +1,5 @@
 # Interaction — `Button`, `CC_Hovered`, `CC_Clicked`
 
-> *New in ccompose 0.2*
-
 ccompose's interaction helpers sit on top of Clay's `Clay_PointerOver()`. Every frame, `CC_Begin()` forwards the raylib mouse state into Clay, and three small pieces build on that:
 
 | Thing | What it is |
@@ -57,10 +55,10 @@ Button("Save", .backgroundColor = ...) {
 ## `CC_Hovered`
 
 ```c
-#define CC_Hovered(id_literal) Clay_PointerOver(CLAY_ID(id_literal))
+#define CC_Hovered(id) CC_PointerOver(CC_SID(CC__Str(id)))
 ```
 
-Thin wrapper around `Clay_PointerOver(CLAY_ID(id))`. Returns `true` while the mouse cursor is over the element with the given string-literal id.
+Thin wrapper around `Clay_PointerOver` with a runtime string-id constructor. The `id` argument is any `const char *` — string literal, stack buffer, or pointer into another string. `CC__Str` interns it via `CC_StrIntern` and `CC_SID` hashes the interned `CC_String` into a `Clay_ElementId`.
 
 ```c
 Box("Ping",
@@ -71,7 +69,7 @@ Box("Ping",
     .cornerRadius    = RadiusAll(6)) { }
 ```
 
-The id **must be a string literal** — `CLAY_ID` hashes it at compile time via `sizeof`. For runtime ids, use `Clay_PointerOver(CLAY_IDI("row", i))` or `Clay_PointerOver(Clay__HashString(s, 0))` directly.
+The id passed to `CC_Hovered` / `CC_Clicked` must match the id used on the element you want to query — same `const char *` contents hash to the same `Clay_ElementId`. For per-iteration ids inside a loop, format them into a buffer with `snprintf` and pass that, or use Clay's `CLAY_IDI("row", i)` + raw `Clay_PointerOver` directly if you want the index-offset hash variant.
 
 ## `CC_Clicked`
 
@@ -200,7 +198,7 @@ Button("Toggle",
 ## Gotchas
 
 - **Pointer state lags by one frame.** The first frame a new element is visible, `CC_Hovered` / `CC_Clicked` will return `false` even if the mouse is over it — because Clay compares against the *previous* frame's layout. Usually invisible at 60+ FPS.
-- **String literal only.** `Button("Save")` is fine; `char id[16]; Button(id)` is a compile error. Use `CLAY_IDI("row", i)` + raw Clay calls for dynamic ids.
+- **Ids hash by content, not pointer.** `Button("Save")` and `Button("Save")` in two different source locations refer to the same element. Passing a `char buf[]` that contains `"Save"` also matches. Make ids unique per element you want to address.
 - **`CC_Clicked` is edge-triggered.** It only returns `true` for one frame per click. Store the result if you need to react in multiple places:
 
   ```c
@@ -208,4 +206,4 @@ Button("Toggle",
   if (save_clicked) save_file();
   if (save_clicked) show_toast();
   ```
-- **No double-click / right-click built in.** Use `GetMouseButtonPressed()` and the relevant raylib/Clay APIs directly.
+- **No double-click / right-click built in.** Use raylib's `IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)` and the relevant Clay APIs directly.

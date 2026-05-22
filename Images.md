@@ -8,11 +8,9 @@
 Image("id", CC_ImageRef*, .field = value, ...);
 ```
 
-- **First argument**: a **string literal** ID, same rules as containers. Pass `""` for anonymous.
+- **First argument**: an ID — any `const char *`, same rules as containers ([Containers → The shape](Containers#the-shape)). Pass `""` for anonymous.
 - **Second argument**: a `CC_ImageRef *` — a small struct pairing a `Texture2D *` with a scale mode. You almost always build this via one of three sugar macros: `ImgFill`, `ImgFit`, `ImgCrop`.
 - **Remaining arguments**: designated initializers on `Clay_ElementDeclaration`. Every Clay field is available — `.layout`, `.cornerRadius`, `.backgroundColor` (as a tint), `.border`, `.floating`, etc.
-
-The string-literal constraint is enforced at compile time, same as the container macros.
 
 ## Minimal example
 
@@ -149,7 +147,7 @@ Just make sure `ref` lives for the rest of the frame — a function-local in the
 
 ## Headless mode
 
-In `CCOMPOSE_NO_BACKEND` builds, `Texture2D`, `CC_ImageRef`, `CC_LoadImage`, and `CC_UnloadImage` are all compiled out. You can still use the `.image.imageData` field directly with any pointer for test purposes — Clay emits an `IMAGE` render command regardless — but there's no renderer to draw it. Smoke tests that want to assert an image command was emitted can pass a sentinel pointer and inspect `Clay_End()`'s render command array.
+In `CCOMPOSE_NO_BACKEND` builds, `Texture2D`, `CC_ImageRef`, `CC_LoadImage`, and `CC_UnloadImage` are all compiled out. You can still use the `.image.imageData` field directly with any pointer for test purposes — Clay emits an `IMAGE` render command regardless — but there's no renderer to draw it. Smoke tests that want to assert an image command was emitted can pass a sentinel pointer and inspect `CC_End()`'s render command array.
 
 See [Headless Mode](Headless-Mode) for the general pattern.
 

@@ -5,17 +5,23 @@ ccompose bundles a raylib window, a Clay arena, and a default text-measure funct
 ## The shape of a ccompose program
 
 ```c
-CC_SetWindow(w, h, title);   // optional, before CC_Init
-CC_Init();                    // once at startup
-while (CC_Running()) {        // main loop
-    CC_Begin();               //   start a frame
-    // ... Column/Row/Text macros ...
-    CC_End();                 //   end frame, draw, present
+static void frame(void) {
+    CC_Begin();
+    Column("Root", ...) { /* ... */ }
+    CC_End();
 }
-CC_Shutdown();                // optional — also runs via atexit()
+
+int main(void) {
+    CC_SetWindow(w, h, title);   // optional, before CC_Init
+    CC_Init();                    // once at startup
+    CC_RUN_LOOP(frame);           // portable native + web main loop
+    CC_Shutdown();                // optional — also runs via atexit()
+}
 ```
 
 You don't *have* to call `CC_Shutdown()` — it's registered with `atexit()` inside `CC_Init()`. Call it explicitly if you need deterministic teardown order (e.g. before destroying app-level state that the Clay error handler might touch).
+
+The hand-rolled equivalent is a plain `while (CC_Running()) { CC_Begin(); ...; CC_End(); }`; see [`CC_RUN_LOOP`](#cc_run_loopframe_fn) below for why the macro is preferred (Emscripten / web builds need a different shape that the macro hides).
 
 ## Lifecycle functions
 
@@ -30,7 +36,7 @@ Idempotent: safe to call multiple times, first call does the real work. It will:
 5. Install `Raylib_MeasureText` as Clay's text-measure function.
 6. Register `CC_Shutdown` with `atexit()`.
 
-Any `CC_SetWindow` / `CC_SetBackground` / `CC_SetErrorHandler` calls made **after** `CC_Init()` apply to future calls only (except `CC_SetBackground`, which takes effect on the next `CC_End()`).
+Window-related setters (`CC_SetWindow`, `CC_SetWindowFlags`) and `CC_SetErrorHandler` are read by `CC_Init()` and have no effect once initialization is done. To change the window mid-session, call raylib's `SetWindowSize()` / `SetWindowTitle()` directly. `CC_SetBackground` is different — it stores into a static read by every `CC_End()`, so it takes effect on the next presented frame.
 
 ### `void CC_Shutdown(void)`
 
@@ -56,6 +62,32 @@ Ends the current frame. Calls `Clay_EndLayout(GetFrameTime())`, then:
 4. `EndDrawing()`
 
 Returns the same command array Clay emitted, in case you want to inspect or post-process it — by the time you see the return value the frame has already been drawn. In headless mode the draw steps are skipped and the commands are returned as-is.
+
+### `CC_RUN_LOOP(frame_fn)`
+
+Portable main-loop macro. The `frame_fn` is a `void(void)` function that calls `CC_Begin()` → builds the UI → calls `CC_End()`. The macro picks the right loop shape for the current target:
+
+- **Native (default).** Expands to `while (CC_Running()) frame_fn();` — `CC_Running()` calls raylib's `WindowShouldClose()`, so the loop exits when the user closes the window.
+- **Emscripten / web (`__EMSCRIPTEN__` defined).** Expands to `emscripten_set_main_loop(frame_fn, 0, 1)` — hands the frame function to the browser's event loop. A plain `while` loop would hang the tab.
+
+```c
+static void frame(void) {
+    CC_Begin();
+    Column("Root", .layout = { .sizing = { Grow(), Grow() } }) {
+        Text("hello", .fontSize = 24);
+    }
+    CC_End();
+}
+
+int main(void) {
+    CC_SetWindow(800, 600, "demo");
+    CC_Init();
+    CC_RUN_LOOP(frame);
+    CC_Shutdown();
+}
+```
+
+The frame function takes no arguments. Pass shared state through a file-scope pointer or static; see `examples/demo.c` for the pattern.
 
 ## Window configuration
 

@@ -4,29 +4,6 @@ Common build and runtime mistakes, with fixes.
 
 ## Compile errors
 
-### `error: initializer element is not a constant expression` on an id
-
-The container/button macros require a **string literal** for the id — they enforce this via C's literal-concatenation rule (`"" id ""`), which only works when `id` is itself a literal. These all fail:
-
-```c
-const char *name = "Save";
-Button(name, ...);                    // ❌
-char buf[16]; snprintf(buf, 16, "Item%d", i);
-Column(buf, ...);                     // ❌
-```
-
-For runtime ids, use Clay's raw API directly with `CLAY_IDI("prefix", index)`:
-
-```c
-for (int i = 0; i < 10; ++i) {
-    CLAY({ .id = CLAY_IDI("row", i),
-           .layout = { ... },
-           .backgroundColor = ... }) {
-        Text("row", ...);
-    }
-}
-```
-
 ### `undefined reference to CC__MousePressedThisFrame`
 
 You're linking against something that doesn't include the ccompose implementation. Check that your target links to the `ccompose` (or `ccompose_headless`) library, not just including `ccompose.h`.
@@ -111,7 +88,17 @@ Row("Toolbar")      { HSpacer(); }
 Column("PrayerCard") { VSpacer(); }
 ```
 
-See [Spacer & Divider](Spacer-and-Divider). For named elements that legitimately repeat (list rows, buttons in a grid), fall back to Clay's `CLAY_IDI("row", i)` and raw `CLAY({ ... })` blocks — the ccompose macros only accept string literals.
+See [Spacer & Divider](Spacer-and-Divider). For named elements that legitimately repeat (list rows, buttons in a grid), format a unique id with `snprintf` and pass it directly — ccompose macros accept any `const char *`:
+
+```c
+for (int i = 0; i < count; ++i) {
+    char id[24];
+    snprintf(id, sizeof id, "row-%d", i);
+    Row(id, .layout = { ... }) { /* ... */ }
+}
+```
+
+Or fall back to Clay's `CLAY_IDI("row", i)` + raw `CLAY({ ... })` blocks if you want index-offset hashing without the format string.
 
 ### `CLAY_ERROR_TYPE_ELEMENTS_CAPACITY_EXCEEDED`
 

@@ -27,7 +27,7 @@ int main(void) {
 }
 ```
 
-> ⚠️ **Status: pre-release.** Clay itself is stable; ccompose's own surface (macros, lifecycle helpers, build layout) may still shift between minor versions. Pin the commit you depend on if you care.
+> **Status: alpha (current tag: `v0.0.1-alpha01`).** Clay itself is stable; ccompose's own surface (macros, lifecycle helpers, build layout) may still shift between alpha tags. Pin the tag or commit you depend on.
 
 ## Key ideas
 
@@ -48,10 +48,12 @@ int main(void) {
 - **[Text](Text)** — the `Text` macro, font loading, global color, wrap & alignment
 - **[Images](Images)** — `Image`, `CC_ImageRef`, scale modes, rounded corners, texture loading
 - **[Layout](Layout)** — sizing (`Fit` / `Grow` / `Fixed` / `Percent`), padding, child gap, alignment
+- **[Spacer & Divider](Spacer-and-Divider)** — auto-id flexible spacers and rule lines
 - **[Styling](Styling)** — background, corner radius, borders, aspect ratio
-- **[Interaction](Interaction)** — `Button`, `CC_Hovered`, `CC_Clicked` *(new in 0.2)*
+- **[Interaction](Interaction)** — `Button`, `CC_Hovered`, `CC_Clicked`
 - **[Floating](Floating)** — tooltips, modals, anchored overlays
-- **[Scroll & Clip](Scroll)** — scrollable regions and pointer-persistent offsets
+- **[Scroll & Clip](Scroll)** — `CC_Scroll`, drag + wheel input, `.clip` viewports
+- **[Custom Drawing](Custom-Drawing)** — escape hatch for arbitrary raylib draw calls inside the layout
 - **[Transitions](Transitions)** — `DefineTransition`, slide/fade presets, easing functions
 
 ### Reference

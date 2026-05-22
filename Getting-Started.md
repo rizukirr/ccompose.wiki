@@ -87,6 +87,9 @@ ctest --test-dir build --output-on-failure
 | `CCOMPOSE_BACKEND_RAYLIB` | `ON` | Build the bundled raylib backend. Turn off for headless builds. |
 | `CCOMPOSE_BUILD_EXAMPLES` | `ON` when top-level | Build the `ccompose_demo` target. |
 | `CCOMPOSE_BUILD_TESTS` | `ON` when top-level | Build the smoke test and register it with CTest. |
+| `CCOMPOSE_WARNINGS_AS_ERRORS` | `OFF` | Promote compiler warnings on ccompose's own TU to errors (`-Werror` / `/WX`). Vendored Clay + raylib renderer are unaffected — they build with `-w`. |
+| `CCOMPOSE_INSTALL` | `ON` when top-level | Generate install rules + CMake package config so consumers can `find_package(ccompose)`. Off-by-default when used as a subproject. |
+| `CCOMPOSE_TARGET_WEB` | `OFF` | Emscripten / web target. Configures the raylib build for the browser; pair with the emcc toolchain file. |
 | `CCOMPOSE_C_STANDARD` | `11` | Language standard (`11`, `17`, `23`). |
 | `CCOMPOSE_RAYLIB_VERSION` | `5.5` | Tag to fetch from `raysan5/raylib` when `find_package(raylib)` fails. |
 

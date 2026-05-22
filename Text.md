@@ -75,6 +75,10 @@ Text("code", .fontId = FONT_MONO, .fontSize = 14,
 
 This means `.fontId = 0` is treated the same as omitting `.fontId` entirely.
 
+### Default font size
+
+`.fontSize` of `0` (or omitted) falls back to `CC_DEFAULT_FONT_SIZE`, defined as `16` in `include/ccompose.h`. Set it explicitly when you care; rely on the default for ad-hoc labels.
+
 ## Wrapping
 
 `.wrapMode` controls how Clay lays out multi-line text:

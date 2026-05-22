@@ -105,7 +105,9 @@ DefineTransition(expand_anim, 0.25f,
 );
 ```
 
-Available flags: `CC_TRANSITION_PROPERTY_X`, `_Y`, `_POSITION`, `_WIDTH`, `_HEIGHT`, `_DIMENSIONS`, `_BOUNDING_BOX`, `_BACKGROUND_COLOR`, `_OVERLAY_COLOR`, `_BORDER_COLOR`, `_BORDER_WIDTH`, `_BORDER`.
+Available flags: `CC_TRANSITION_PROPERTY_NONE`, `_X`, `_Y`, `_POSITION`, `_WIDTH`, `_HEIGHT`, `_DIMENSIONS`, `_BOUNDING_BOX`, `_BACKGROUND_COLOR`, `_OVERLAY_COLOR`, `_CORNER_RADIUS`, `_BORDER_COLOR`, `_BORDER_WIDTH`, `_BORDER`.
+
+`_POSITION` is `_X | _Y`; `_DIMENSIONS` is `_WIDTH | _HEIGHT`; `_BOUNDING_BOX` is `_POSITION | _DIMENSIONS`; `_BORDER` is `_BORDER_COLOR | _BORDER_WIDTH`. The high-level presets only auto-infer the single-axis flags (e.g. `.slideX` only sets `_X`, not `_POSITION`) — set the wider flag explicitly if you need it.
 
 ## Easing functions
 
@@ -220,6 +222,19 @@ DefineTransition(fancy_panel, 0.4f,
 - **No per-frame allocation.** Transition state lives in Clay's pre-allocated arena (200 slots by default).
 - **Callbacks are cheap.** `setInitialState` runs once when an element appears; `setFinalState` once when it starts exiting. Only the easing `handler` runs per-frame during active transitions.
 - **Cost scales with active transitions**, not total elements. Keep simultaneous animations under ~50 for smooth frame times.
+
+## Transition states
+
+The `CC_TransitionState` enum (alias for `Clay_TransitionState`) describes where an element is in its transition lifecycle. Read it from a `CC_TransitionData` callback argument or via Clay's introspection APIs when you need to branch behavior on transition phase.
+
+| Constant | Meaning |
+| --- | --- |
+| `CC_TRANSITION_STATE_IDLE` | Element is at rest; no transition is running. |
+| `CC_TRANSITION_STATE_ENTERING` | Element just appeared; enter callback runs the lerp. |
+| `CC_TRANSITION_STATE_TRANSITIONING` | Element is mid-transition (e.g. animating between two positions on subsequent frames). |
+| `CC_TRANSITION_STATE_EXITING` | Element was removed; exit callback runs the lerp until it returns `true`. |
+
+You'll mostly interact with these through `DefineTransition`'s `.handler` — the `args.state` field on each callback tells you which phase you're in.
 
 ## CC_* type aliases
 

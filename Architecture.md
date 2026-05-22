@@ -58,8 +58,7 @@ expands (roughly) to:
 
 ```c
 for (CC_Scope cc_scope_42_ = CC_OpenElement(
-         "" "Root" "",                                  // literal concat trick
-         (int32_t)(sizeof("" "Root" "") - 1),            // compile-time length
+         CC_StrIntern("Root"),                           // interned CC_String
          CLAY_TOP_TO_BOTTOM,
          (Clay_ElementDeclaration){
              .backgroundColor = (Clay_Color){18,18,20,255},
@@ -67,7 +66,7 @@ for (CC_Scope cc_scope_42_ = CC_OpenElement(
      cc_scope_42_.active;
      CC_CloseScope(&cc_scope_42_)) {
     Clay__OpenTextElement(
-        CLAY_STRING("hi"),
+        CC_StrIntern("hi"),
         (Clay_TextElementConfig){
             .fontSize = 14,
             .textColor = (Clay_Color){255,255,255,255},
@@ -79,7 +78,7 @@ Three things to notice:
 
 1. **Single-iteration `for` loop.** This is the scoped-block trick. The init clause runs `CC_OpenElement` (which calls `Clay__OpenElement` + `Clay__ConfigureOpenElement` internally), `.active` keeps the loop body executing exactly once, and the step clause runs `CC_CloseScope` (which calls `Clay__CloseElement`) before the loop exits. This is why `break` inside the body is dangerous — it skips the step clause. See [Containers → Control-flow caveats](Containers#control-flow-caveats).
 
-2. **String-literal id enforcement.** The `"" "Root" ""` pattern invokes C's literal-concatenation rule, which only applies if the middle token is a string literal. Anything else — a pointer variable, `NULL`, an int — produces a compile error right at the call site. This is how the macro refuses non-literal ids at compile time for free.
+2. **Runtime id interning.** The id passes through `CC__Str` → `CC_StrIntern`, which copies the bytes into a process-lifetime pool and returns a `CC_String` with a stable pointer. Ids therefore hash by *content*, not by source-pointer identity — any `const char *` works (literal, stack buffer, `snprintf`'d string). There is no compile-time string-literal enforcement.
 
 3. **`__COUNTER__` scope names.** The scope variable is named with `__COUNTER__` (here `cc_scope_42_`), so nested blocks each get a unique name and don't trigger `-Wshadow` at arbitrary depth.
 
@@ -164,6 +163,21 @@ The split between `ccompose` and `ccompose_headless` means:
 ## Warning discipline
 
 Clay and the raylib renderer each emit their own warnings. Both TUs are built with `-w` to keep third-party noise out of ccompose's output — downstream targets can enable their own warning flags without being flooded. This is why you won't see any pedantic warnings from `src/ccompose.c` in normal builds.
+
+## Low-level escape hatches
+
+The wrapper macros (`Column`, `Row`, `Box`, `Element`, `Button`, `Text`, `CC_Hovered`, `CC_Clicked`) are the recommended API. The pieces they're built on are also public, in case you need them — for example, when writing your own scoped-block macro, integrating with raw Clay calls, or building elements with runtime ids that don't go through the macro layer.
+
+| Symbol | Role |
+| --- | --- |
+| `CC_String CC_StrIntern(const char *s)` | Intern a NUL-terminated C string into a process-lifetime pool and return a `CC_String` (alias for `Clay_String`) with a stable pointer + length. Used internally by every `Column`/`Row`/`Text`/`Image`/`CC_Hovered` id argument. Empty / `NULL` input returns a zero-length string. |
+| `CC__Str(s)` macro | One-character alias for `CC_StrIntern(s)`. Used by the public macros so they read uniformly. |
+| `CC_SID` macro | Build a `Clay_ElementId` from a `CC_String` at runtime (`#define CC_SID CLAY_SID`). |
+| `CC_PointerOver` | Alias for `Clay_PointerOver`. `CC_Hovered("id")` expands to `CC_PointerOver(CC_SID(CC__Str("id")))`. |
+| `CC_OpenElement(CC_String id, CC_LayoutDirection direction, CC_ElementDeclaration decl)` | Open a Clay element and push it onto the stack. Returns a `CC_Scope` whose `.active` field is `1` for the body iteration. |
+| `CC_CloseScope(CC_Scope *)` | Closes the open element via `Clay__CloseElement` and flips `.active` to `0` so the for-loop terminates. |
+
+Most app code never touches these directly. They're documented so contributors and adventurous users can build on top of the same primitives the macros use.
 
 ## Why the `CC_*` / `cc__*` split
 
