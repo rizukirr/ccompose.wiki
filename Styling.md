@@ -43,42 +43,46 @@ Box("Card",
 
 ## Corner radius
 
-`.cornerRadius` is a `Clay_CornerRadius`. Uniform radius via `RadiusAll`:
+`.cornerRadius` is a `CC_CornerRadius`. ccompose ships four sugar helpers following the same shape as `PadAll / PadSymmetric / PadOnly`:
+
+| Helper | Meaning |
+| --- | --- |
+| `RadiusAll(n)` | All four corners = `n`. Use large values (e.g. `999`) for a pill/circle shape on a square element. |
+| `RadiusTopBottom(t, b)` | Top corners = `t`, bottom corners = `b`. Cards with a rounded top edge and flat bottom. |
+| `RadiusLeftRight(l, r)` | Left corners = `l`, right corners = `r`. |
+| `RadiusOnly(.topLeft = ..., .topRight = ..., .bottomLeft = ..., .bottomRight = ...)` | Designated init; unspecified corners default to `0`. |
 
 ```c
 .cornerRadius = RadiusAll(8)
-.cornerRadius = RadiusAll(999)    // pill / circle for square elements
-```
-
-Per-corner control by writing the literal directly:
-
-```c
-.cornerRadius = (Clay_CornerRadius){
-    .topLeft     = 8,
-    .topRight    = 8,
-    .bottomLeft  = 0,
-    .bottomRight = 0,
-}
+.cornerRadius = RadiusAll(999)              // pill / circle for square elements
+.cornerRadius = RadiusTopBottom(8, 0)       // rounded top, flat bottom
+.cornerRadius = RadiusLeftRight(0, 12)      // rounded right side only
+.cornerRadius = RadiusOnly(.topLeft = 8, .topRight = 8)
 ```
 
 ## Borders
 
-Borders are configured with `.border = { ... }` — a `Clay_BorderElementConfig`:
+Borders are configured with `.border = { ... }` — a `CC_BorderElementConfig` with two fields: `.color` (a `CC_Color`) and `.width` (a `CC_BorderWidth`). The width sub-struct has the same Flutter-style sugar as padding:
+
+| Helper | Meaning |
+| --- | --- |
+| `BorderAll(n)` | `n` pixels on all four sides, no between-children divider. |
+| `BorderSymmetric(h, v)` | `h` on left/right, `v` on top/bottom, no between-children divider. |
+| `BorderOnly(.left = ..., .right = ..., .top = ..., .bottom = ..., .betweenChildren = ...)` | Designated init; unspecified default to `0`. |
 
 ```c
 Column("Panel",
        .layout          = { .padding = PadAll(16) },
        .backgroundColor = Color(28, 28, 34, 255),
        .cornerRadius    = RadiusAll(8),
-       .border = {
-           .color = Color(60, 60, 70, 255),
-           .width = { .left = 1, .right = 1, .top = 1, .bottom = 1 },
-       }) {
+       .border = { .color = Color(60, 60, 70, 255), .width = BorderAll(1) }) {
     Text("panel content", .textColor = Color(236,236,236,255), .fontSize = 14);
 }
 ```
 
 ### Border width fields
+
+`CC_BorderWidth` has five fields. The helpers above set the four edges; `.betweenChildren` is reachable only via `BorderOnly` (or a literal struct):
 
 | Field | Effect |
 | --- | --- |
@@ -93,10 +97,8 @@ Column("Panel",
 ```c
 Column("List",
        .layout = { .childGap = 0 },    // rows touch each other
-       .border = {
-           .color = Color(50, 50, 50, 255),
-           .width = { .betweenChildren = 1 },
-       }) {
+       .border = { .color = Color(50, 50, 50, 255),
+                   .width = BorderOnly(.betweenChildren = 1) }) {
     Text("Home",     .textColor = Color(236,236,236,255), .fontSize = 14);
     Text("Settings", .textColor = Color(236,236,236,255), .fontSize = 14);
     Text("About",    .textColor = Color(236,236,236,255), .fontSize = 14);
@@ -138,8 +140,8 @@ Box("Video",
 Box("HeroCard",
     .layout = { .sizing         = { Grow(), Fit() },
                 .padding        = PadAll(24),
-                .childAlignment = { .x = AlignCenter(),
-                                    .y = AlignMiddle() } },
+                .childAlignment = { .x = AlignXCenter(),
+                                    .y = AlignYCenter() } },
     .backgroundColor = Color(28, 28, 34, 255),
     .cornerRadius    = RadiusAll(16),
     .border          = { .color = Color(60, 60, 70, 255),

@@ -2,7 +2,16 @@
 
 Floating takes an element out of normal flow and positions it relative to a parent, a specific element, or the root. Use it for tooltips, modals, popups, dropdowns, menus, and stacked overlays.
 
-Configured via `.floating = { ... }` — a `Clay_FloatingElementConfig`.
+Configured via `.floating = { ... }` — a `CC_FloatingElementConfig` (alias for `Clay_FloatingElementConfig`).
+
+For the two most common patterns ccompose ships shorthands:
+
+```c
+.floating = FloatOnParent(100)  // attach to immediate parent at z-index 100
+.floating = FloatOnRoot(1000)   // attach to root (app-level overlay) at z-index 1000
+```
+
+Use the explicit literal form for everything else (custom attach points, attach-by-id, offsets, etc).
 
 ## Basic tooltip
 
@@ -46,14 +55,16 @@ The tooltip block only participates in layout while `CC_Hovered("Anchor")` is tr
 
 ### Attach modes
 
-| Mode | Effect |
-| --- | --- |
-| `CLAY_ATTACH_TO_NONE` | Not floating — treated as a normal child. *(Default.)* |
-| `CLAY_ATTACH_TO_PARENT` | Anchor to the element this block is nested inside. |
-| `CLAY_ATTACH_TO_ELEMENT_WITH_ID` | Anchor to the element whose id matches `.parentId`. Use `CLAY_ID("name")` to produce the id. |
-| `CLAY_ATTACH_TO_ROOT` | Anchor to the root element (the whole window). |
+Each Clay mode has a `CC_*` alias — the table shows both names:
 
-**Floating is only active when `.attachTo != CLAY_ATTACH_TO_NONE`.** Omitting `.floating` entirely or leaving it zero-initialized keeps the element in normal flow.
+| `CC_*` mode | (alias for) | Effect |
+| --- | --- | --- |
+| `CC_ATTACH_TO_NONE` | `CLAY_ATTACH_TO_NONE` | Not floating — treated as a normal child. *(Default.)* |
+| `CC_ATTACH_TO_PARENT` | `CLAY_ATTACH_TO_PARENT` | Anchor to the element this block is nested inside. |
+| `CC_ATTACH_TO_ELEMENT_WITH_ID` | `CLAY_ATTACH_TO_ELEMENT_WITH_ID` | Anchor to the element whose id matches `.parentId`. Use `CLAY_ID("name")` to produce the id. |
+| `CC_ATTACH_TO_ROOT` | `CLAY_ATTACH_TO_ROOT` | Anchor to the root element (the whole window). |
+
+**Floating is only active when `.attachTo != CC_ATTACH_TO_NONE`.** Omitting `.floating` entirely or leaving it zero-initialized keeps the element in normal flow.
 
 ## Modal overlay
 

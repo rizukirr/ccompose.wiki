@@ -38,7 +38,7 @@ for (int i = 0; i < rows; i++) {
 ```c
 Row("Toolbar",
     .layout = { .sizing = { Grow(), Fixed(40) },
-                .childAlignment = { .y = AlignMiddle() } }) {
+                .childAlignment = { .y = AlignYCenter() } }) {
     Text("File", ...);
     Text("Edit", ...);
     HSpacer();                // pushes the next child to the far right
@@ -87,14 +87,14 @@ Both take an optional designated-initializer `CC_DividerOpts` struct:
 
 ```c
 typedef struct {
-    float    size;        // cross-axis length in px; <= 0 => grow
-    float    thickness;   // pixels; 0 => 1.0
+    float    length;      // size along the divider's flow axis in px; <= 0 => grow
+    float    thickness;   // size across the divider's flow axis; 0 => 1.0
     CC_Color color;       // alpha == 0 => built-in mid-grey default
 } CC_DividerOpts;
 ```
 
-- `HDivider` runs along the X axis: `.size` controls width (defaults to `Grow()`), `.thickness` is the height.
-- `VDivider` runs along the Y axis: `.size` controls height (defaults to `Grow()`), `.thickness` is the width.
+- `HDivider` runs along the X axis: `.length` controls width (defaults to `Grow()`), `.thickness` is the height.
+- `VDivider` runs along the Y axis: `.length` controls height (defaults to `Grow()`), `.thickness` is the width.
 
 ```c
 Column("Menu", .layout = { .childGap = 8 }) {
@@ -117,18 +117,18 @@ Row("Inline", .layout = { .childGap = 12 }) {
 
 ### Defaults
 
-- `size`: `<= 0` falls back to `Grow()` on the divider's main axis.
+- `length`: `<= 0` falls back to `Grow()` on the divider's flow axis.
 - `thickness`: `0` falls back to `1.0` pixel.
 - `color`: `{0}` (alpha zero) falls back to the built-in mid-grey (`#50545C`). Works regardless of whether `CC_Color` is byte or float.
 
 ### Fixed-length dividers
 
-Pass `.size` to draw a divider that doesn't span the full parent — useful for short separators between siblings:
+Pass `.length` to draw a divider that doesn't span the full parent — useful for short separators between siblings:
 
 ```c
-Row("ButtonRow", .layout = { .childAlignment = { .y = AlignMiddle() } }) {
+Row("ButtonRow", .layout = { .childAlignment = { .y = AlignYCenter() } }) {
     Button("Save", ...)   { Text("Save",   ...); }
-    VDivider(.size = 48, .color = Color(0x38,0x3C,0x44,0xFF));
+    VDivider(.length = 48, .color = Color(0x38,0x3C,0x44,0xFF));
     Button("Cancel", ...) { Text("Cancel", ...); }
 }
 ```

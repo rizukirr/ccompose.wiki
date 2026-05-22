@@ -41,14 +41,14 @@ DefineTransition(name, duration,
 | `name` | identifier | *(required)* | Name of the generated config function |
 | `duration` | `float` | *(required)* | Animation duration in seconds |
 | `.handler` | `bool (*)(CC_TransitionArgs)` | `CC_EaseOut` | Easing function |
-| `.properties` | `CC_TransitionProp` | auto-inferred | Bitmask of properties to animate |
+| `.properties` | `CC_TransitionProperty` | auto-inferred | Bitmask of properties to animate |
 | `.interactionHandling` | `CC_TransitionInteraction` | disable during position | How clicks behave mid-transition |
 | `.enter` | `CC_TransitionEffect` | `{}` | Effect applied when element appears |
 | `.exit` | `CC_TransitionEffect` | `{}` | Effect applied when element is removed |
 
 The macro must be called at **file scope** (not inside a function). It generates:
 - `name__enter__` / `name__exit__` — static callback functions
-- `name()` — a `static inline` function returning `CC_TransitionConfig`
+- `name()` — a `static inline` function returning `CC_TransitionElementConfig`
 
 Reference it as `.transition = name()` in any container macro.
 
@@ -164,7 +164,7 @@ if (showToast) {
         .transition = toast_anim(),
         .layout = { .sizing = { Fixed(300), Fixed(60) },
                     .padding = PadAll(12),
-                    .childAlignment = { .y = AlignMiddle() } },
+                    .childAlignment = { .y = AlignYCenter() } },
         .backgroundColor = Color(50, 180, 80, 255),
         .cornerRadius = RadiusAll(8)) {
         Text("Saved!", .fontSize = 14, .textColor = Color(255,255,255,255));
@@ -242,10 +242,10 @@ All Clay transition types have 1:1 `CC_*` aliases so you never need to touch `CL
 
 | CC_ alias | Clay original |
 | --- | --- |
-| `CC_TransitionConfig` | `Clay_TransitionElementConfig` |
+| `CC_TransitionElementConfig` | `Clay_TransitionElementConfig` |
 | `CC_TransitionData` | `Clay_TransitionData` |
 | `CC_TransitionArgs` | `Clay_TransitionCallbackArguments` |
-| `CC_TransitionProp` | `Clay_TransitionProperty` |
+| `CC_TransitionProperty` | `Clay_TransitionProperty` |
 | `CC_TransitionState` | `Clay_TransitionState` |
 | `CC_TransitionEnterTrigger` | `Clay_TransitionEnterTriggerType` |
 | `CC_TransitionExitTrigger` | `Clay_TransitionExitTriggerType` |

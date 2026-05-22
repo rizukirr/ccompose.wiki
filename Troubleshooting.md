@@ -98,7 +98,7 @@ for (int i = 0; i < count; ++i) {
 }
 ```
 
-Or fall back to Clay's `CLAY_IDI("row", i)` + raw `CLAY({ ... })` blocks if you want index-offset hashing without the format string.
+Or use `CC_IDI("row", i)` + raw `CLAY({ ... })` blocks if you want index-offset hashing without the format string.
 
 ### `CLAY_ERROR_TYPE_ELEMENTS_CAPACITY_EXCEEDED`
 

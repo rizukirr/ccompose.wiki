@@ -140,7 +140,7 @@ Up to `CC_MAX_FONTS` (16) custom slots plus slot 0 (the raylib default font). Fo
 
 `CC_LoadGlobalFont` additionally stores a "global" slot id that `Text` uses when `.fontId` is zero. This means a `CC_LoadGlobalFont("...")` call at startup lets the rest of your code omit `.fontId` entirely.
 
-A parallel `CC_LoadGlobalFontColor` / `CC_GetGlobalFontColor` pair stores a default text color (initialized to `ColorHex(0xFFFFFF)`) that `Text` falls back to when `.textColor` is omitted. Both globals are plain file-scope statics in `src/ccompose.c` — no Clay state, no per-frame cost.
+A parallel `CC_SetGlobalFontColor` / `CC_GetGlobalFontColor` pair stores a default text color (initialized to `ColorHex(0xFFFFFF)`) that `Text` falls back to when `.textColor` is omitted. Both globals are plain file-scope statics in `src/ccompose.c` — no Clay state, no per-frame cost.
 
 ## Build targets
 
@@ -176,6 +176,7 @@ The wrapper macros (`Column`, `Row`, `Box`, `Element`, `Button`, `Text`, `CC_Hov
 | `CC_PointerOver` | Alias for `Clay_PointerOver`. `CC_Hovered("id")` expands to `CC_PointerOver(CC_SID(CC__Str("id")))`. |
 | `CC_OpenElement(CC_String id, CC_LayoutDirection direction, CC_ElementDeclaration decl)` | Open a Clay element and push it onto the stack. Returns a `CC_Scope` whose `.active` field is `1` for the body iteration. |
 | `CC_CloseScope(CC_Scope *)` | Closes the open element via `Clay__CloseElement` and flips `.active` to `0` so the for-loop terminates. |
+| `CC_IDI(label, index)` macro | Index-offset element id — hash a `(label, index)` pair into a `CC_ElementId`. Useful for list rows / grid cells. Alias for `CLAY_IDI`. |
 
 Most app code never touches these directly. They're documented so contributors and adventurous users can build on top of the same primitives the macros use.
 

@@ -13,8 +13,8 @@ int main(void) {
         Column("Root",
                .layout = { .sizing = { Grow(), Grow() },
                            .padding = PadAll(24),
-                           .childAlignment = { .x = AlignCenter(),
-                                               .y = AlignMiddle() } },
+                           .childAlignment = { .x = AlignXCenter(),
+                                               .y = AlignYCenter() } },
                .backgroundColor = Color(18, 18, 20, 255)) {
             Text("Hello, ccompose!",
                  .textColor = Color(255, 255, 255, 255),
@@ -71,8 +71,8 @@ while (CC_Running()) {
     CC_Begin();
     Column("Root",
            .layout = { .sizing = { Grow(), Grow() },
-                       .childAlignment = { .x = AlignCenter(),
-                                           .y = AlignMiddle() } }) {
+                       .childAlignment = { .x = AlignXCenter(),
+                                           .y = AlignYCenter() } }) {
         Text("hi", .textColor = Color(255,255,255,255), .fontSize = 48);
     }
     CC_End();

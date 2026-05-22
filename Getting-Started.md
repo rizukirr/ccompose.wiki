@@ -117,7 +117,7 @@ int main(void) {
 
             Row("Toolbar",
                 .layout = { .childGap = 8,
-                            .childAlignment = { .y = AlignMiddle() } }) {
+                            .childAlignment = { .y = AlignYCenter() } }) {
                 Text("File", .textColor = Color(200,200,200,255), .fontSize = 14);
                 Text("Edit", .textColor = Color(200,200,200,255), .fontSize = 14);
                 Text("View", .textColor = Color(200,200,200,255), .fontSize = 14);

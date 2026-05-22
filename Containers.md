@@ -14,7 +14,7 @@ Element(direction, "id", .field = value, ...) { children }
 - **First argument**: an ID — any `const char *` (string literal, stack buffer, `snprintf`'d string). The pointer is interned via `CC_StrIntern` and hashed into a Clay element id. Pass `""` for anonymous elements — Clay still generates an internal ID for layout bookkeeping, but you can't target `""` from `Clay_OnHover`, `Clay_PointerOver`, scroll-offset persistence, or floating `.parentId` anchoring.
 - **Remaining arguments**: designated initializers on Clay's own `Clay_ElementDeclaration` struct. **Every Clay field is available** — ccompose doesn't wrap or rename anything.
 
-Ids hash by content, not by pointer identity — two source sites passing the same `const char *` contents address the same element. Inside loops, format unique ids per iteration with `snprintf` (or fall back to Clay's `CLAY_IDI("row", i)` + raw `CLAY({ ... })` if you want index-offset hashing for free).
+Ids hash by content, not by pointer identity — two source sites passing the same `const char *` contents address the same element. Inside loops, format unique ids per iteration with `snprintf` (or fall back to `CC_IDI("row", i)` + raw `CLAY({ ... })` if you want index-offset hashing for free).
 
 ## Column
 
@@ -39,8 +39,8 @@ Common patterns:
 // Fill the screen and center children both axes
 Column("Root",
        .layout = { .sizing = { Grow(), Grow() },
-                   .childAlignment = { .x = AlignCenter(),
-                                       .y = AlignMiddle() } }) { ... }
+                   .childAlignment = { .x = AlignXCenter(),
+                                       .y = AlignYCenter() } }) { ... }
 
 // Scrollable list
 Column("List",
@@ -50,14 +50,14 @@ Column("List",
 
 ## Row
 
-`Row("id", ...)` lays out children left-to-right (`CLAY_LEFT_TO_RIGHT`). Use `.layout.childAlignment.y = AlignMiddle()` to vertically center them within the row's height.
+`Row("id", ...)` lays out children left-to-right (`CLAY_LEFT_TO_RIGHT`). Use `.layout.childAlignment.y = AlignYCenter()` to vertically center them within the row's height.
 
 ```c
 Row("Toolbar",
     .layout = { .sizing         = { Grow(), Fixed(40) },
                 .padding        = PadAll(8),
                 .childGap       = 12,
-                .childAlignment = { .y = AlignMiddle() } }) {
+                .childAlignment = { .y = AlignYCenter() } }) {
     Text("File", .textColor = Color(236,236,236,255), .fontSize = 14);
     Text("Edit", .textColor = Color(236,236,236,255), .fontSize = 14);
     Text("View", .textColor = Color(236,236,236,255), .fontSize = 14);
@@ -236,6 +236,6 @@ for (int i = 0; i < count; ++i) {
 }
 ```
 
-If you'd rather hash by `(label, index)` without formatting, fall back to Clay's `CLAY_IDI("row", i)` + raw `CLAY({ ... })` blocks.
+If you'd rather hash by `(label, index)` without formatting, fall back to `CC_IDI("row", i)` + raw `CLAY({ ... })` blocks.
 
 For pure layout filler (gaps, separators) that doesn't need hover, click, or scroll identity, prefer the anonymous leaf macros — see [Spacer & Divider](Spacer-and-Divider). They avoid the duplicate-ID error you'll hit if you reuse a literal like `"Spacer"` across components.

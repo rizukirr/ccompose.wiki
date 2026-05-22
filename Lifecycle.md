@@ -174,19 +174,19 @@ Text("Manual override",  .fontId   = FONT_MONO, .fontSize = 14,
 
 Returns the currently configured global font id (default: `0`).
 
-### `int CC_LoadGlobalFontColor(CC_Color color)`
+### `int CC_SetGlobalFontColor(CC_Color color)`
 
 Sets the **global text color** used by every `Text()` element. Defaults to `ColorHex(0xFFFFFF)` (opaque white).
 
 ```c
-CC_LoadGlobalFontColor(ColorHex(0xDCDCDC));
+CC_SetGlobalFontColor(ColorHex(0xDCDCDC));
 // or:
-CC_LoadGlobalFontColor((CC_Color){220, 220, 220, 255});
+CC_SetGlobalFontColor((CC_Color){220, 220, 220, 255});
 
 Text("Status", .fontSize = 16);   // renders with the global color
 ```
 
-Per-call `.textColor` on `Text()` overrides this global. Use `CC_LoadGlobalFontColor()` to set the project-wide default and skip passing `.textColor` on every call.
+Per-call `.textColor` on `Text()` overrides this global. Use `CC_SetGlobalFontColor()` to set the project-wide default and skip passing `.textColor` on every call.
 
 Returns `0`. Safe to call before or after `CC_Init()`. Works the same in headless mode — the value is stored and flows into emitted text render commands.
 

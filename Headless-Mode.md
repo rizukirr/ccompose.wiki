@@ -28,7 +28,7 @@ The headless library compiles from the same `src/ccompose.c` — the backend cod
 | `CC_SetBackground` | sets clear color (drawn each frame) | stores the value (no draw) |
 | `CC_LoadFont` / `CC_LoadGlobalFont` | loads font, returns slot id | always returns `-1` |
 | `CC_GetGlobalFontId` | returns configured id | returns `0` (no font ever loads) |
-| `CC_LoadGlobalFontColor` | stores global text color | stores the value (still flows into emitted text commands) |
+| `CC_SetGlobalFontColor` | stores global text color | stores the value (still flows into emitted text commands) |
 | `CC_GetGlobalFontColor` | returns stored color | returns stored color (defaults to white) |
 | `CC_Running` | `!WindowShouldClose()` | always `true` |
 | `CC_Begin` | reads mouse/keyboard/wheel into Clay | just calls `Clay_BeginLayout()` |
@@ -38,7 +38,7 @@ The headless library compiles from the same `src/ccompose.c` — the backend cod
 
 Because `CC_Running()` always returns `true` in headless mode, **your code has to break out of the loop itself** — or run a single frame with no loop at all.
 
-> **Why the value-storing entries above matter.** Clay is just a layout engine — it always emits the configured colors and font ids into the `CC_RenderCommandArray` returned by `CC_End()`, regardless of whether anything draws them. Tests can call `CC_LoadGlobalFontColor()` / `CC_SetBackground()` and then inspect the emitted commands' `.config->textColor` / clear color exactly as if a renderer were attached.
+> **Why the value-storing entries above matter.** Clay is just a layout engine — it always emits the configured colors and font ids into the `CC_RenderCommandArray` returned by `CC_End()`, regardless of whether anything draws them. Tests can call `CC_SetGlobalFontColor()` / `CC_SetBackground()` and then inspect the emitted commands' `.config->textColor` / clear color exactly as if a renderer were attached.
 
 ## Minimal headless program
 

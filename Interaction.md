@@ -17,8 +17,8 @@ if (CC_Clicked("Save")) save_file();
 
 Button("Save",
        .layout = { .padding        = PadAll(12),
-                   .childAlignment = { .x = AlignCenter(),
-                                       .y = AlignMiddle() } },
+                   .childAlignment = { .x = AlignXCenter(),
+                                       .y = AlignYCenter() } },
        .backgroundColor = CC_Hovered("Save")
                               ? Color( 80, 140, 220, 255)
                               : Color( 40, 100, 200, 255),
@@ -69,7 +69,7 @@ Box("Ping",
     .cornerRadius    = RadiusAll(6)) { }
 ```
 
-The id passed to `CC_Hovered` / `CC_Clicked` must match the id used on the element you want to query — same `const char *` contents hash to the same `Clay_ElementId`. For per-iteration ids inside a loop, format them into a buffer with `snprintf` and pass that, or use Clay's `CLAY_IDI("row", i)` + raw `Clay_PointerOver` directly if you want the index-offset hash variant.
+The id passed to `CC_Hovered` / `CC_Clicked` must match the id used on the element you want to query — same `const char *` contents hash to the same `Clay_ElementId`. For per-iteration ids inside a loop, format them into a buffer with `snprintf` and pass that, or use `CC_IDI("row", i)` + raw `Clay_PointerOver` directly if you want the index-offset hash variant.
 
 ## `CC_Clicked`
 
@@ -103,8 +103,8 @@ Button is a **semantic alias** for `Element(CLAY_LEFT_TO_RIGHT, ...)`. It has id
 Button("SaveBtn",
        //            ─── Clay_ElementDeclaration fields ───
        .layout          = { .padding        = PadAll(12),
-                            .childAlignment = { .x = AlignCenter(),
-                                                .y = AlignMiddle() } },
+                            .childAlignment = { .x = AlignXCenter(),
+                                                .y = AlignYCenter() } },
        .backgroundColor = CC_Hovered("SaveBtn")  // visual hover feedback
                               ? Color( 80, 140, 220, 255)
                               : Color( 40, 100, 200, 255),
@@ -140,8 +140,8 @@ Column("Sidebar",
     if (CC_Clicked("NavHome"))    current_page = "Home";
     Button("NavHome",
            .layout = { .sizing = { Grow(), Fit() },
-                       .padding = Pad(12, 12, 8, 8),
-                       .childAlignment = { .y = AlignMiddle() } },
+                       .padding = PadSymmetric(12, 8),
+                       .childAlignment = { .y = AlignYCenter() } },
            .backgroundColor = CC_Hovered("NavHome")
                                   ? COLOR_HOVER : COLOR_TRANSPARENT,
            .cornerRadius = RadiusAll(6)) {
@@ -151,8 +151,8 @@ Column("Sidebar",
     if (CC_Clicked("NavSettings")) current_page = "Settings";
     Button("NavSettings",
            .layout = { .sizing = { Grow(), Fit() },
-                       .padding = Pad(12, 12, 8, 8),
-                       .childAlignment = { .y = AlignMiddle() } },
+                       .padding = PadSymmetric(12, 8),
+                       .childAlignment = { .y = AlignYCenter() } },
            .backgroundColor = CC_Hovered("NavSettings")
                                   ? COLOR_HOVER : COLOR_TRANSPARENT,
            .cornerRadius = RadiusAll(6)) {
@@ -185,7 +185,7 @@ if (CC_Clicked("Toggle")) enabled = !enabled;
 
 Button("Toggle",
        .layout = { .padding = PadAll(10), .childGap = 8,
-                   .childAlignment = { .y = AlignMiddle() } },
+                   .childAlignment = { .y = AlignYCenter() } },
        .backgroundColor = enabled
                               ? Color(40, 140, 80, 255)
                               : Color(60, 60, 70, 255),

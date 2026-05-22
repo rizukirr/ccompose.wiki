@@ -103,7 +103,7 @@ Wrapping requires the text's parent to have a bounded width on the wrap axis. In
 ```c
 Column("Banner",
        .layout = { .sizing = { Grow(), Fit() },
-                   .childAlignment = { .x = AlignCenter() } }) {
+                   .childAlignment = { .x = AlignXCenter() } }) {
     Text("centered by parent alignment",
          .textColor = Color(255,255,255,255),
          .fontSize  = 20);
@@ -114,16 +114,16 @@ Column("Banner",
 
 Text color comes from a **global default** that you can override per-call.
 
-Set the project-wide default once with `CC_LoadGlobalFontColor()` (defaults to `ColorHex(0xFFFFFF)`):
+Set the project-wide default once with `CC_SetGlobalFontColor()` (defaults to `ColorHex(0xFFFFFF)`):
 
 ```c
-CC_LoadGlobalFontColor(ColorHex(0xDCDCDC));   // global default
+CC_SetGlobalFontColor(ColorHex(0xDCDCDC));   // global default
 
 Text("Status", .fontSize = 14);                            // uses global (220,220,220,255)
 Text("error",  .fontSize = 14, .textColor = Color(230, 80, 80, 255));   // per-call override
 ```
 
-Per-call `.textColor` wins over the global. See [Lifecycle](Lifecycle#int-cc_loadglobalfontcolorcc_color-color) for the global color API.
+Per-call `.textColor` wins over the global. See [Lifecycle](Lifecycle#int-cc_setglobalfontcolorcc_color-color) for the global color API.
 
 ## Performance notes
 

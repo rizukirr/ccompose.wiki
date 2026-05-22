@@ -18,6 +18,26 @@ Column("Card",
 
 This is the "CSS `overflow: hidden`" equivalent. Without `.clip`, Clay lets children paint outside the parent's bounds.
 
+## Clip shorthands
+
+For the three common shapes there are macros that build the `.clip` struct for you:
+
+| Helper | Returns | Equivalent |
+| --- | --- | --- |
+| `ClipX(offset)` | `CC_ClipElementConfig` | `{ .horizontal = true, .childOffset = offset }` |
+| `ClipY(offset)` | `CC_ClipElementConfig` | `{ .vertical = true, .childOffset = offset }` |
+| `ClipXY(offset)` | `CC_ClipElementConfig` | `{ .horizontal = true, .vertical = true, .childOffset = offset }` |
+
+`offset` is a `CC_Vector2` — typically `s.offset` from a [`CC_Scroll`](#scrollable-list--cc_scroll-recommended) state.
+
+```c
+Column("List", .clip = ClipY(s_list.offset), ...) { ... }
+Row("Strip",   .clip = ClipX(s_strip.offset), ...) { ... }
+Box("Canvas",  .clip = ClipXY(s_canvas.offset), ...) { ... }
+```
+
+For overflow-hidden with no scrolling, pass a zero offset or use the literal form: `.clip = { .vertical = true }`.
+
 ## Scrollable list — `CC_Scroll` (recommended)
 
 > *Added in v0.0.1-alpha01*
@@ -33,8 +53,7 @@ void DrawList(void) {
 
     Column("List",
            .layout = { .sizing = { Grow(), Fixed(300) }, .childGap = 4 },
-           .clip   = { .vertical    = true,
-                       .childOffset = s_list.offset }) {
+           .clip   = ClipY(s_list.offset)) {
         for (int i = 0; i < 500; ++i) {
             char buf[32];
             snprintf(buf, sizeof buf, "Item %d", i);
