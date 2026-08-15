@@ -26,8 +26,10 @@ The headless library compiles from the same `src/ccompose.c` — the backend cod
 | `CC_SetWindow` | sets window size/title | no-op |
 | `CC_SetWindowFlags` | sets raylib flags | no-op |
 | `CC_SetBackground` | sets clear color (drawn each frame) | stores the value (no draw) |
-| `CC_LoadFont` / `CC_LoadGlobalFont` | loads font, returns slot id | always returns `-1` |
-| `CC_GetGlobalFontId` | returns configured id | returns `0` (no font ever loads) |
+| `CC_LoadFont` | loads font, returns slot id | always returns `-1` |
+| `CC_InitFont` | sets global font id + default size | **works** — no font loads, but both values flow into emitted text commands |
+| `CC_GetGlobalFontId` | returns configured id | returns configured id (`0` unless `CC_InitFont` set one) |
+| `CC_GetGlobalFontSize` | returns configured size | returns configured size (defaults to `16`) |
 | `CC_SetGlobalFontColor` | stores global text color | stores the value (still flows into emitted text commands) |
 | `CC_GetGlobalFontColor` | returns stored color | returns stored color (defaults to white) |
 | `CC_Running` | `!WindowShouldClose()` | always `true` |

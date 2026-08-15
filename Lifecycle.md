@@ -157,22 +157,42 @@ Text("Status",
 
 Loaded fonts are unloaded automatically by `CC_Shutdown()`. In headless mode this function always returns `-1`.
 
-### `int CC_LoadGlobalFont(const char *path, int base_size)`
+### `int CC_InitFont(int fontId, int base_size)`
 
-Same as `CC_LoadFont`, but also stores the returned slot id as the **global default** font. `Text()` calls that omit `.fontId` (or pass `.fontId = 0`) use this global id instead of raylib's default font.
+Makes an already-loaded font the **global default**, and sets the global default text size. `Text()` calls that omit `.fontId` (or pass `.fontId = 0`) use this global id instead of raylib's default font; calls that omit `.fontSize` use `base_size`.
+
+Pass a `fontId` returned by `CC_LoadFont` (or `0` for the raylib default font). Returns `fontId`, or `-1` if that id was never handed out by `CC_LoadFont` — in which case both globals are left unchanged. `base_size <= 0` leaves the global size unchanged; it starts at `CC_DEFAULT_FONT_SIZE` (`16`).
 
 ```c
-CC_LoadGlobalFont("resources/Inter-Regular.ttf", 16);
+int FONT_BODY = CC_LoadFont("resources/Inter-Regular.ttf", 28);
+CC_InitFont(FONT_BODY, 16);
 int FONT_MONO = CC_LoadFont("resources/RobotoMono-Medium.ttf", 14);
 
-Text("Uses global font", .fontSize = 16, .textColor = Color(220,220,220,255));
+Text("Uses global font and size", .textColor = Color(220,220,220,255));
 Text("Manual override",  .fontId   = FONT_MONO, .fontSize = 14,
                           .textColor = Color(220,220,220,255));
 ```
 
+Note that `CC_LoadFont`'s `base_size` is the rasterization size of the glyph atlas, while `CC_InitFont`'s is the size text renders at by default. They are usually different — rasterize at 96 for a crisp hero heading, but still default body text to 16.
+
+Unlike the rest of the font API, this one works in headless mode: the id and size flow into emitted text render commands either way. Only the bounds check differs — no fonts are ever loaded there, so any id Clay's `uint16_t fontId` field can carry is accepted.
+
+> **Replaced `CC_LoadGlobalFont(path, base_size)`**, which loaded a file *and* set the global default, so a font already loaded by `CC_LoadFont` could not become the global one without burning a second slot. Migration:
+>
+> ```c
+> - CC_LoadGlobalFont("resources/Inter-Regular.ttf", 28);
+> + CC_InitFont(CC_LoadFont("resources/Inter-Regular.ttf", 28), 16);
+> ```
+>
+> Pass the size you want text to *render* at as the second argument, not the rasterization size you passed to `CC_LoadFont`.
+
 ### `int CC_GetGlobalFontId(void)`
 
 Returns the currently configured global font id (default: `0`).
+
+### `int CC_GetGlobalFontSize(void)`
+
+Returns the currently configured global text size (default: `CC_DEFAULT_FONT_SIZE`, `16`).
 
 ### `int CC_SetGlobalFontColor(CC_Color color)`
 

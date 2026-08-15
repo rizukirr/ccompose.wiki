@@ -31,8 +31,8 @@ Arguments map directly to `Clay_TextElementConfig`:
 | Field | Notes |
 | --- | --- |
 | `.textColor` | `Clay_Color`, 0–255 per channel |
-| `.fontId` | slot id from `CC_LoadFont` / `CC_LoadGlobalFont` (default `0` = raylib default font) |
-| `.fontSize` | integer pixel size |
+| `.fontId` | slot id from `CC_LoadFont` (default `0` = raylib default font, or whatever `CC_InitFont` set) |
+| `.fontSize` | integer pixel size (default: whatever `CC_InitFont` set, initially `16`) |
 | `.letterSpacing` | extra px between glyphs |
 | `.lineHeight` | px; `0` means "use the font's natural line height" |
 | `.wrapMode` | `CLAY_TEXT_WRAP_WORDS` *(default)*, `CLAY_TEXT_WRAP_NEWLINES`, `CLAY_TEXT_WRAP_NONE` |
@@ -53,19 +53,25 @@ Text("Dashboard",
      .textColor = Color(255,255,255,255));
 ```
 
-Or set a project-wide default font with `CC_LoadGlobalFont()`:
+Or promote a loaded font to the project-wide default with `CC_InitFont()`:
 
 ```c
-CC_LoadGlobalFont("resources/Inter-Regular.ttf", 16);
+int FONT_BODY = CC_LoadFont("resources/Inter-Regular.ttf", 28);
+CC_InitFont(FONT_BODY, 16);   // global font id + global default size
 
-// Uses the global font — no .fontId needed
-Text("Status", .fontSize = 16, .textColor = Color(220,220,220,255));
+// Uses the global font and size — no .fontId, no .fontSize needed
+Text("Status", .textColor = Color(220,220,220,255));
 
 // Explicit override
 int FONT_MONO = CC_LoadFont("resources/RobotoMono-Medium.ttf", 14);
 Text("code", .fontId = FONT_MONO, .fontSize = 14,
              .textColor = Color(180,180,180,255));
 ```
+
+The two size arguments are independent. `CC_LoadFont`'s `base_size` is the
+size the glyph atlas is **rasterized** at — raise it for text that renders
+large, so it stays crisp. `CC_InitFont`'s `base_size` is the size text
+**renders** at when a `Text()` call omits `.fontSize`.
 
 ### Font-id precedence inside `Text`
 
@@ -77,7 +83,7 @@ This means `.fontId = 0` is treated the same as omitting `.fontId` entirely.
 
 ### Default font size
 
-`.fontSize` of `0` (or omitted) falls back to `CC_DEFAULT_FONT_SIZE`, defined as `16` in `include/ccompose.h`. Set it explicitly when you care; rely on the default for ad-hoc labels.
+`.fontSize` of `0` (or omitted) falls back to `CC_GetGlobalFontSize()`, which starts at `CC_DEFAULT_FONT_SIZE` (`16`, defined in `include/ccompose.h`) and is changed by the second argument to `CC_InitFont()`. Set `.fontSize` explicitly when you care; rely on the default for ad-hoc labels.
 
 ## Wrapping
 

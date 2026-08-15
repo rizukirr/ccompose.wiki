@@ -136,11 +136,11 @@ These take effect on the **next** arena reset — i.e. the next `CC_Begin` — n
 
 ## Font management
 
-Up to `CC_MAX_FONTS` (16) custom slots plus slot 0 (the raylib default font). Fonts are loaded with `CC_LoadFont` / `CC_LoadGlobalFont` **after** `CC_Init` so raylib has an active GL context. The font array is walked by `Clay_Raylib_Render` to resolve `fontId` → `Font`.
+Up to `CC_MAX_FONTS` (16) custom slots plus slot 0 (the raylib default font). Fonts are loaded with `CC_LoadFont` **after** `CC_Init` so raylib has an active GL context. The font array is walked by `Clay_Raylib_Render` to resolve `fontId` → `Font`.
 
-`CC_LoadGlobalFont` additionally stores a "global" slot id that `Text` uses when `.fontId` is zero. This means a `CC_LoadGlobalFont("...")` call at startup lets the rest of your code omit `.fontId` entirely.
+Loading and global selection are separate. `CC_InitFont(fontId, base_size)` takes an id `CC_LoadFont` already handed out and stores it as the "global" slot id that `Text` uses when `.fontId` is zero, plus a global default text size that `Text` uses when `.fontSize` is zero. One `CC_InitFont` call at startup lets the rest of your code omit both fields entirely. Because it touches no GPU state, it is one shared implementation across both backends — only the `fontId` bounds check is backend-specific.
 
-A parallel `CC_SetGlobalFontColor` / `CC_GetGlobalFontColor` pair stores a default text color (initialized to `ColorHex(0xFFFFFF)`) that `Text` falls back to when `.textColor` is omitted. Both globals are plain file-scope statics in `src/ccompose.c` — no Clay state, no per-frame cost.
+A parallel `CC_SetGlobalFontColor` / `CC_GetGlobalFontColor` pair stores a default text color (initialized to `ColorHex(0xFFFFFF)`) that `Text` falls back to when `.textColor` is omitted. All three globals (font id, text size, text color) are plain file-scope statics in `src/ccompose.c` — no Clay state, no per-frame cost.
 
 ## Build targets
 
