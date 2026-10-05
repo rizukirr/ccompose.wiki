@@ -13,6 +13,7 @@
 - [Images](Images)
 - [Layout](Layout)
 - [Spacer & Divider](Spacer-and-Divider)
+- [Progress](Progress)
 - [Styling](Styling)
 - [Interaction](Interaction)
 - [Floating](Floating)
