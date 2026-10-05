@@ -6,7 +6,7 @@ ccompose's interaction helpers sit on top of Clay's `Clay_PointerOver()`. Every 
 | --- | --- |
 | `CC_Hovered("id")` | Macro — `true` while the mouse is over the element. |
 | `CC_Clicked("id")` | Macro — `true` on the frame the left mouse button was **pressed** while hovering the element. |
-| `Button("id", ...)` | Scoped-block macro, same shape as `Row`/`Column`/`Box`. Opens a `CLAY_LEFT_TO_RIGHT` element. Semantic alias that pairs with `CC_Hovered` / `CC_Clicked`. |
+| `Button("id", ...)` | Scoped-block macro, same shape as `Row`/`Column`/`Box`. Opens a `CLAY_LEFT_TO_RIGHT` element and lowers its background alpha while hovered or pressed. Pairs with `CC_Hovered` / `CC_Clicked`. |
 
 ccompose follows the **immediate-mode query idiom** (like Dear ImGui): you declare the UI element and query its state by id. Clay tracks pointer state against the previous frame's layout, so the first frame a button becomes visible it will not register a hover until the next `CC_Begin` tick.
 
@@ -19,9 +19,7 @@ Button("Save",
        .layout = { .padding        = PadAll(12),
                    .childAlignment = { .x = AlignXCenter(),
                                        .y = AlignYCenter() } },
-       .backgroundColor = CC_Hovered("Save")
-                              ? Color( 80, 140, 220, 255)
-                              : Color( 40, 100, 200, 255),
+       .backgroundColor = Color( 40, 100, 200, 255),
        .cornerRadius = RadiusAll(8)) {
     Text("Save",
          .textColor = Color(255, 255, 255, 255),
@@ -90,12 +88,26 @@ if (CC_Clicked("Delete")) confirm_delete();
 
 ```c
 #define Button(id_literal, ...) \
-    Element(CLAY_LEFT_TO_RIGHT, id_literal, __VA_ARGS__)
+    CC_BUTTON_IMPL_(CC_SCOPE_NAME_(__COUNTER__), CC__Str(id_literal), __VA_ARGS__)
 ```
 
-Button is a **semantic alias** for `Element(CLAY_LEFT_TO_RIGHT, ...)`. It has identical expansion to `Row` — same scoped-block shape, same full `Clay_ElementDeclaration` field access, no hidden styling, no implicit hover bump. The purpose is readability and the implied pairing with `CC_Hovered`/`CC_Clicked`.
+Button opens a `CLAY_LEFT_TO_RIGHT` element through `CC_OpenButton`. It has the same scoped-block shape as `Row` and the same full `Clay_ElementDeclaration` field access, plus one default behavior: pointer feedback on the background color.
 
-**Give it a non-empty id.** An empty-id Button (`Button("", ...)`) works as a plain LTR element, but `CC_Hovered("")` and `CC_Clicked("")` have nothing to target.
+| Pointer state | Background alpha |
+| --- | --- |
+| Not over the button | As declared |
+| Over the button | Declared alpha x `CC_BUTTON_HOVER_ALPHA` (default `0.85f`) |
+| Over the button, left button held | Declared alpha x `CC_BUTTON_PRESS_ALPHA` (default `0.70f`) |
+
+Only the alpha channel changes, so the button blends toward whatever is drawn behind it. Text, border and layout are untouched.
+
+**Tuning.** Both factors are `#ifndef`-guarded macros. Define them before including `ccompose.h`, or pass `-DCC_BUTTON_HOVER_ALPHA=0.9f` to the compiler. The values are compile-time and apply to every button.
+
+**Opting out.** Use `Row("id", ...)` with the same arguments. `Row` injects nothing, and `CC_Hovered` / `CC_Clicked` work on any element id.
+
+**Transparent buttons.** A background with alpha 0 has nothing to scale, so a ghost button needs its own swap: `.backgroundColor = CC_Hovered("Ghost") ? COLOR_HOVER : COLOR_TRANSPARENT`.
+
+**Give it a non-empty id.** An empty-id Button (`Button("", ...)`) still shows the feedback, but `CC_Hovered("")` and `CC_Clicked("")` have nothing to target.
 
 ### Anatomy
 
@@ -105,9 +117,7 @@ Button("SaveBtn",
        .layout          = { .padding        = PadAll(12),
                             .childAlignment = { .x = AlignXCenter(),
                                                 .y = AlignYCenter() } },
-       .backgroundColor = CC_Hovered("SaveBtn")  // visual hover feedback
-                              ? Color( 80, 140, 220, 255)
-                              : Color( 40, 100, 200, 255),
+       .backgroundColor = Color( 40, 100, 200, 255),  // alpha drops on hover and press
        .cornerRadius    = RadiusAll(8),
        .border          = { .color = Color(20, 60, 140, 255),
                             .width = { .left = 1, .right = 1,
@@ -161,20 +171,22 @@ Column("Sidebar",
 }
 ```
 
-### Pressed vs hovered state
+### Custom hover and pressed colors
 
-Use both flags to distinguish the two visual states — hover color + pressed color:
+The default feedback covers the common case. For distinct colors per state, compute the color yourself. The default alpha change still applies on top, so use `Row` if you want only your own colors:
 
 ```c
+bool held = CC_Hovered("Save") && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+
 CC_Color bg;
-if      (CC_Clicked("Save")) bg = Color(20,  60, 140, 255);   // darker on click
+if      (held)               bg = Color(20,  60, 140, 255);
 else if (CC_Hovered("Save")) bg = Color(80, 140, 220, 255);
 else                         bg = Color(40, 100, 200, 255);
 
-Button("Save", .backgroundColor = bg, ...) { Text("Save", ...); }
+Row("Save", .backgroundColor = bg, ...) { Text("Save", ...); }
 ```
 
-Note that `CC_Clicked` is only true for a single frame (the press transition). For a true "held-down" look that tracks the mouse button for multiple frames, check `IsMouseButtonDown(MOUSE_BUTTON_LEFT) && CC_Hovered(...)` instead.
+`CC_Clicked` is true for a single frame (the press transition), so it suits actions and not a held-down look.
 
 ### Toggle / checkbox
 
@@ -206,4 +218,5 @@ Button("Toggle",
   if (save_clicked) save_file();
   if (save_clicked) show_toast();
   ```
+- **A press that starts outside a button counts.** Holding the mouse down elsewhere and dragging onto a button shows the pressed alpha, because Clay does not record where a press started.
 - **No double-click / right-click built in.** Use raylib's `IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)` and the relevant Clay APIs directly.
