@@ -151,3 +151,4 @@ target_link_libraries(my_app PRIVATE ccompose::ccompose)
 - [Lifecycle](Lifecycle) — `CC_Init`, `CC_Begin`, `CC_End`, fonts, error handlers
 - [Containers](Containers) — `Column`, `Row`, `Box`, `Element` and how they nest
 - [Interaction](Interaction) — add clickable `Button`s with hover feedback
+- [Progress](Progress) — show a progress bar or ring, with a value or animated

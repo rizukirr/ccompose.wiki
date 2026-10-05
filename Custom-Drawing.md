@@ -115,6 +115,8 @@ The draw-slot storage is a fixed-size per-frame pool (default `CC_DRAW_POOL_SIZE
 - `Draw` / `DrawRow` / `DrawColumn` still open a layout element, but `.custom.customData` ends up `NULL`, which the renderer treats as "no callback" — your element renders its normal decoration (background, border, corners) but the callback never fires.
 - No error is reported — check return values yourself if you're approaching the cap.
 
+Every [`CircularProgress`](Progress) ring takes one slot from this pool too, so rings and `Draw` elements count toward the same cap.
+
 128 callbacks per frame is enough for almost any UI. If you're hitting it you probably want to batch inside a single callback that iterates, or re-architect.
 
 ## Escape hatch: attaching a callback to a non-Draw element

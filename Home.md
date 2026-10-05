@@ -27,11 +27,11 @@ int main(void) {
 }
 ```
 
-> **Status: alpha (current tag: `v0.0.1-alpha01`).** Clay itself is stable; ccompose's own surface (macros, lifecycle helpers, build layout) may still shift between alpha tags. Pin the tag or commit you depend on.
+> **Status: 0.x (current release: `v0.1.2`).** Clay itself is stable; ccompose's own surface (macros, lifecycle helpers, build layout) may still shift between 0.x releases. Pin the tag or commit you depend on.
 
 ## Key ideas
 
-- **No hidden state.** Every container macro (`Column`, `Row`, `Box`, `Button`) opens a real Clay element. Every field you set is a designated initializer on Clay's own `Clay_ElementDeclaration` — no wrapper struct, no field renaming.
+- **No hidden state.** Every container macro (`Column`, `Row`, `Box`, `Button`) opens a real Clay element. Every field you set is a designated initializer on Clay's own `Clay_ElementDeclaration` — no wrapper struct, no field renaming. The one default on top is `Button`, which lowers its background alpha while hovered or pressed.
 - **Scoped blocks.** Containers are a single-iteration `for` loop under the hood, so `Column(...) { ... }` reads like Compose/JSX but compiles as plain C11.
 - **Optional backend.** The raylib renderer is bundled and selected by default; build with `-DCCOMPOSE_BACKEND_RAYLIB=OFF` for headless / CI / tests.
 - **Zero per-frame allocation.** Clay owns the layout arena; ccompose adds no additional allocations after `CC_Init()`.
@@ -49,8 +49,9 @@ int main(void) {
 - **[Images](Images)** — `Image`, `CC_ImageRef`, scale modes, rounded corners, texture loading
 - **[Layout](Layout)** — sizing (`Fit` / `Grow` / `Fixed` / `Percent`), padding, child gap, alignment
 - **[Spacer & Divider](Spacer-and-Divider)** — auto-id flexible spacers and rule lines
+- **[Progress](Progress)** — `LinearProgress` and `CircularProgress`, with a value or animated
 - **[Styling](Styling)** — background, corner radius, borders, aspect ratio
-- **[Interaction](Interaction)** — `Button`, `CC_Hovered`, `CC_Clicked`
+- **[Interaction](Interaction)** — `Button` with default hover and press feedback, `CC_Hovered`, `CC_Clicked`
 - **[Floating](Floating)** — tooltips, modals, anchored overlays
 - **[Scroll & Clip](Scroll)** — `CC_Scroll`, drag + wheel input, `.clip` viewports
 - **[Custom Drawing](Custom-Drawing)** — escape hatch for arbitrary raylib draw calls inside the layout
