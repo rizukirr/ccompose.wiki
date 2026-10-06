@@ -37,7 +37,7 @@ The headless library compiles from the same `src/ccompose.c` — the backend cod
 | `CC_End` | renders via Clay_Raylib_Render | returns commands without drawing |
 | `CC__MousePressedThisFrame` | `IsMouseButtonPressed(LEFT)` | always `false` |
 | `LinearProgress` | lays out a track and fill, infinite mode animates off `GetTime()` | **works** — same layout and rectangle commands, clock fixed at `0` so an infinite bar shows only its track |
-| `CircularProgress` | paints a ring with raylib | reserves its `.size` square, draws nothing |
+| `CircularProgress` | paints a ring with raylib | reserves its `.sizing` box, draws nothing |
 | `CC_SetViewport` | overridden by `CC_Begin` from window size | **used** — drives Clay's layout dimensions |
 
 Because `CC_Running()` always returns `true` in headless mode, **your code has to break out of the loop itself** — or run a single frame with no loop at all.
