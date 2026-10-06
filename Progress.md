@@ -31,7 +31,7 @@ else
 
 ## Sizing
 
-> `.sizing` is on `main` and ships in the release after `v0.1.2`. If you pin `v0.1.2`, use the float options listed under [Migrating from v0.1.2](#migrating-from-v012).
+> `.sizing` arrived in `v0.1.3`. If you pin `v0.1.2`, use the float options listed under [Migrating from v0.1.2](#migrating-from-v012).
 
 Both indicators take `.sizing`, the same `CC_Sizing` that containers take in `.layout`, so every helper from [Layout](Layout) applies: `Grow()`, `Fixed()`, `Percent()` and `SizingAll()`.
 
