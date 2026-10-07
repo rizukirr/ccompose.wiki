@@ -21,7 +21,7 @@ Three flavours differ only in child layout direction:
 
 | Macro | Direction | Same as |
 | --- | --- | --- |
-| `Draw` | top-to-bottom | `Box` |
+| `Draw` | top-to-bottom | `Column` |
 | `DrawRow` | left-to-right | `Row` |
 | `DrawColumn` | top-to-bottom | `Column` |
 

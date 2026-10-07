@@ -1,6 +1,6 @@
 # Containers
 
-Containers are the scoped-block building primitive of ccompose. This page covers `Column`, `Row`, `Box`, and the generic `Element` — all four expand to the same underlying single-iteration `for` loop that opens a Clay element, runs your block as its children, and closes the element on exit.
+Containers are the scoped-block building primitive of ccompose. This page covers `Column`, `Row`, `Box`, and the generic `Element` — all four expand to a single-iteration `for` loop that opens a Clay element, runs your block as its children, and closes the element on exit.
 
 ## The shape
 
@@ -77,19 +77,25 @@ Row("Main", .layout = { .sizing = { Grow(), Grow() } }) {
 
 ## Box
 
-`Box("id", ...)` is a direction-neutral container (internally `CLAY_TOP_TO_BOTTOM`). The name signals "direction doesn't matter here" and is idiomatic for two patterns:
-
-### 1. Single-child decoration / frame
-
-The child fills the box and the box carries the styling. For image content, use the dedicated [`Image`](Images) leaf macro instead of stuffing `.image` into a Box:
+`Box("id", ...)` is a z-stack. Its children are layered on top of each other in declaration order, with the last one on top. `.layout.padding` and `.layout.childAlignment` apply to every layer.
 
 ```c
-Image("Avatar", ImgCrop(&avatar_tex),
-      .layout       = { .sizing = { Fixed(64), Fixed(64) } },
-      .cornerRadius = RadiusAll(999));
+Box("Timer",
+    .layout = { .sizing         = { Fixed(200), Fixed(200) },
+                .childAlignment = { .x = AlignXCenter(),
+                                    .y = AlignYCenter() } }) {
+    CircularProgress(0.75f, .sizing = { Grow(), Grow() });
+    Text("24:59", .textColor = Color(236,236,236,255), .fontSize = 40);
+}
 ```
 
-For non-image decoration (a colored badge, a bordered frame), Box still applies:
+The time is drawn centered over the ring. In a `Column` it would sit below it.
+
+> Stacking arrived in `v0.1.4`. Up to `v0.1.3` a `Box` laid its children out top to bottom like a `Column`, and only children that set `.floating` were layered. If you relied on that flow, change the `Box` to a `Column`.
+
+### Decoration / frame
+
+With one child, the box carries the styling and the child sits inside it:
 
 ```c
 Box("Badge",
@@ -100,37 +106,37 @@ Box("Badge",
 }
 ```
 
-### 2. Stacked / overlay children
+For image content, use the dedicated [`Image`](Images) leaf macro instead of stuffing `.image` into a Box.
 
-Each child opts into `.floating` so it's taken out of normal flow and layered on top:
+### Overlays
 
 ```c
 Box("Card",
-    .layout          = { .sizing = { Grow(), Fixed(220) } },
+    .layout          = { .sizing = { Grow(), Fixed(220) }, .padding = PadAll(16) },
     .backgroundColor = Color(28, 28, 34, 255),
     .cornerRadius    = RadiusAll(12)) {
 
-    // background image layer
+    // background layer
     Image("CardBg", ImgCrop(&bg_texture),
-          .layout   = { .sizing = { Grow(), Grow() } },
-          .floating = { .attachTo = CLAY_ATTACH_TO_PARENT, .zIndex = 0 });
+          .layout = { .sizing = { Grow(), Grow() } });
 
-    // foreground text layer
-    Column("CardText",
-           .layout   = { .padding = PadAll(16) },
-           .floating = { .attachTo = CLAY_ATTACH_TO_PARENT, .zIndex = 1 }) {
-        Text("Title",
-             .textColor = Color(255,255,255,255),
-             .fontSize  = 24);
-    }
+    // foreground layer, drawn over the image
+    Text("Title", .textColor = Color(255,255,255,255), .fontSize = 24);
 }
 ```
 
-See [Floating](Floating) for attach modes.
+### How the stack is built
+
+Clay has no z-stack layout mode, so `Box` builds one. The first child stays in normal flow. Every later child is wrapped in a floating layer the size of the box that repeats the box's padding and alignment.
+
+- **A `Fit()` box takes its size from its first child.** Put the largest layer first, or give the box an explicit size.
+- **Layers let the pointer through.** A `Button` under a later layer still gets its hover and click.
+- **A child that sets its own `.floating` is left alone.** Use that for a custom attach point, offset or `zIndex`. See [Floating](Floating).
+- **`.layout.childGap` has no effect**, since the children do not flow.
 
 ## Element — the generic form
 
-`Element(direction, "id", ...)` is what `Column`, `Row`, and `Box` are built on. Reach for it when you need to pick the layout direction at runtime:
+`Element(direction, "id", ...)` is what `Column` and `Row` are built on. Reach for it when you need to pick the layout direction at runtime:
 
 ```c
 Element(orientation == VERTICAL ? CLAY_TOP_TO_BOTTOM : CLAY_LEFT_TO_RIGHT,

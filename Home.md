@@ -27,7 +27,7 @@ int main(void) {
 }
 ```
 
-> **Status: 0.x (current release: `v0.1.3`).** Clay itself is stable; ccompose's own surface (macros, lifecycle helpers, build layout) may still shift between 0.x releases. Pin the tag or commit you depend on.
+> **Status: 0.x (current release: `v0.1.4`).** Clay itself is stable; ccompose's own surface (macros, lifecycle helpers, build layout) may still shift between 0.x releases. Pin the tag or commit you depend on.
 
 ## Key ideas
 
