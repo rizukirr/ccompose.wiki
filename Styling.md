@@ -109,7 +109,7 @@ Borders honor `.cornerRadius` — a rounded-corner element with a border gets a 
 
 ## Shadow
 
-> Added after `v0.1.4` ([PR #13](https://github.com/rizukirr/ccompose/pull/13)). Not in a tagged release yet.
+> Added in [`v0.1.5`](https://github.com/rizukirr/ccompose/releases/tag/v0.1.5).
 
 `Shadow(...)` gives an element a drop shadow. It goes in the element's `.custom` field and follows the element's own `.cornerRadius`:
 
