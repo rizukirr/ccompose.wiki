@@ -50,7 +50,7 @@ int main(void) {
 - **[Layout](Layout)** — sizing (`Fit` / `Grow` / `Fixed` / `Percent`), padding, child gap, alignment
 - **[Spacer & Divider](Spacer-and-Divider)** — auto-id flexible spacers and rule lines
 - **[Progress](Progress)** — `LinearProgress` and `CircularProgress`, with a value or animated
-- **[Styling](Styling)** — background, corner radius, borders, aspect ratio
+- **[Styling](Styling)** — background, corner radius, borders, shadows, aspect ratio
 - **[Interaction](Interaction)** — `Button` with default hover and press feedback, `CC_Hovered`, `CC_Clicked`
 - **[Floating](Floating)** — tooltips, modals, anchored overlays
 - **[Scroll & Clip](Scroll)** — `CC_Scroll`, drag + wheel input, `.clip` viewports

@@ -105,6 +105,8 @@ Draw("canvas", paint, NULL,
      .layout = { ... });
 ```
 
+The same goes for `.custom = Shadow(...)`: on a `Draw` element it is dropped. Put the shadow on a parent element that wraps the drawn one. See [Styling](Styling#shadow).
+
 If you really need your own `.custom` payload for something unrelated, use `Element` / `Column` / `Row` / `Box` directly and call `CC_AcquireDrawSlot` yourself — see the escape hatch below.
 
 ## Slot pool

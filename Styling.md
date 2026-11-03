@@ -1,6 +1,6 @@
 # Styling
 
-Visual surface fields are set as top-level members of the element declaration — they live alongside `.layout`, not nested inside it. This page covers backgrounds, corner radius, borders, and aspect ratio. For images, see the dedicated [Images](Images) page.
+Visual surface fields are set as top-level members of the element declaration — they live alongside `.layout`, not nested inside it. This page covers backgrounds, corner radius, borders, shadows, and aspect ratio. For images, see the dedicated [Images](Images) page.
 
 ## Colors
 
@@ -106,6 +106,49 @@ Column("List",
 ```
 
 Borders honor `.cornerRadius` — a rounded-corner element with a border gets a rounded border.
+
+## Shadow
+
+> Added after `v0.1.4` ([PR #13](https://github.com/rizukirr/ccompose/pull/13)). Not in a tagged release yet.
+
+`Shadow(...)` gives an element a drop shadow. It goes in the element's `.custom` field and follows the element's own `.cornerRadius`:
+
+```c
+Column("Card",
+       .layout          = { .padding = PadAll(16) },
+       .backgroundColor = Color(28, 28, 34, 255),
+       .cornerRadius    = RadiusAll(10),
+       .custom          = Shadow(.offset = {0, 4}, .blur = 14,
+                                 .color  = Color(0, 0, 0, 110))) {
+    Text("card content", .textColor = Color(236,236,236,255), .fontSize = 14);
+}
+```
+
+| Field | Effect | Default |
+| --- | --- | --- |
+| `.offset` | `CC_Vector2` shift in px. `{0, 4}` drops the shadow down. | `{0, 0}` |
+| `.blur` | Width of the soft edge in px. `0` gives a hard edge, a negative value counts as `0`. | `0` |
+| `.spread` | Grows (positive) or shrinks (negative) the shadow before the blur. | `0` |
+| `.color` | Shadow color. Alpha `0` falls back to the default. | `Color(0, 0, 0, 64)` |
+
+```c
+.custom = Shadow(.blur = 12)                                  // soft, centered, default color
+.custom = Shadow(.offset = {6, 6}, .color = Color(0,0,0,160)) // hard offset shadow
+.custom = Shadow(.offset = {0, 8}, .blur = 24, .spread = -4)  // tighter, lifted card
+```
+
+How it draws:
+
+- The shadow sits behind the element and above earlier siblings. On an `Image` element it stays behind the picture.
+- The raylib renderer fakes the blur with 8 rounded rectangles that grow and fade. It uses no shader, so desktop and web builds draw it the same way. Very large blurs (60 px and up) can show faint banding.
+- A clipping parent (a scroll view) clips the shadow too.
+
+Limits:
+
+- An element has one `.custom` slot, so it can't have both a shadow and a `Draw` callback. `Draw` / `DrawRow` / `DrawColumn` overwrite `.custom`, so a `Shadow` passed to them is dropped. Wrap the drawn element in a parent that carries the shadow instead. See [Custom Drawing](Custom-Drawing).
+- Shadows live in a per-frame pool of `CC_SHADOW_POOL_SIZE` (128) entries that `CC_Begin()` empties. Past that, `Shadow()` returns `{.customData = NULL}` and the element just has no shadow.
+- Clay skips elements that are fully off-screen, so their shadow isn't drawn even if it would reach on-screen.
+- In headless builds `Shadow()` still fills its slot and the element emits a CUSTOM render command tagged `CC_SHADOW_TAG`, so tests can inspect it. Nothing draws it.
 
 ## Images
 
