@@ -179,7 +179,7 @@ Text("Status",
 
 Load each font at the largest size you draw it. The glyph atlas is mipmapped and sampled trilinearly, so smaller sizes stay sharp. Drawing larger than `base_size` blurs.
 
-Raylib loads codepoints 0 to 399 by default (ASCII, Latin-1 and Latin Extended-A). Text is measured and drawn by UTF-8 code point, so `×`, `°` and accented letters lay out correctly. A character outside the loaded range draws as raylib's fallback glyph.
+`CC_LoadFont` loads 400 glyphs, codepoints U+0020 to U+01AF (ASCII, Latin-1, Latin Extended-A and part of Extended-B). Text is measured and drawn by UTF-8 code point, so `×`, `°` and accented letters lay out correctly. A character outside the loaded range draws as raylib's fallback glyph.
 
 Loaded fonts are unloaded automatically by `CC_Shutdown()`. In headless mode this function always returns `-1`.
 
