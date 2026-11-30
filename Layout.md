@@ -22,6 +22,8 @@ Set width and height with a pair of `CC_SizingAxis` values. Use these helpers fo
 | `Grow()` | `CC_SizingAxis` | Consume all remaining space on this axis, shared proportionally between siblings. Like CSS `flex: 1`. |
 | `Fixed(px)` | `CC_SizingAxis` | Exactly `px` pixels on this axis. |
 | `Percent(p)` | `CC_SizingAxis` | `p × parent-size`, with `p` a float in `[0.0, 1.0]`. Clay errors out on values outside this range. |
+| `GrowMinMax(min, max)` | `CC_SizingAxis` | `Grow()`, but never below `min` or above `max` pixels. A `max` of 0 means no upper limit. |
+| `FitMinMax(min, max)` | `CC_SizingAxis` | `Fit()`, but never below `min` or above `max` pixels. `FitMinMax(h, 0)` keeps a pill at least as wide as it is tall. |
 | `SizingAll(s)` | `CC_Sizing` | Both axes use the same sizing: e.g. `SizingAll(Grow())`. |
 | `SizingOnly(.width = ..., .height = ...)` | `CC_Sizing` | Designated init. Unspecified axis defaults to `Fit()`. |
 

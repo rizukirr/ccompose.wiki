@@ -80,6 +80,8 @@ Column("Panel",
 }
 ```
 
+A rounded border with the same width on every side is drawn by a distance-field shader: the outline is anti-aliased with no seams where the corners meet the sides, and each corner radius is clamped to half the element's shorter side, so a narrow pill never folds into an oval. Borders whose sides differ in width use plain rectangles and arcs.
+
 ### Border width fields
 
 `CC_BorderWidth` contains four edge widths and `.betweenChildren`. Set `.betweenChildren` with `BorderOnly` or a literal struct:

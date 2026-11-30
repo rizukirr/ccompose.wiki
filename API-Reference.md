@@ -146,6 +146,8 @@ Leaves with no id and no block. Safe to use in loops.
 | `CC_Hovered` | `bool CC_Hovered("id")` | True while the pointer is over the element. Uses the previous frame's layout. | [Interaction](Interaction#cc_hovered) |
 | `CC_Clicked` | `bool CC_Clicked("id")` | True on the one frame the left button goes down over the element. Always false headless. | [Interaction](Interaction#cc_clicked) |
 | `CC_PointerOver` | `bool (CC_ElementId id)` | Clay's hit test, for ids built with `CC_IDI` or `CC_SID`. | [Interaction](Interaction) |
+| `CC_ElementDataOf` | `CC_ElementData CC_ElementDataOf("id")` | The element's bounding box from the last finished layout, and `.found`. Same id rules as `CC_Hovered`. | [Interaction](Interaction) |
+| `CC_GetElementData` | `CC_ElementData (CC_ElementId id)` | Same, for ids built with `CC_IDI` or `CC_SID`. | [Interaction](Interaction) |
 | `CC_BUTTON_HOVER_ALPHA` | `0.85f` | Background alpha multiplier while a `Button` is hovered. Override with `-D` or a `#define` before the include. | [Interaction](Interaction#custom-hover-and-pressed-colors) |
 | `CC_BUTTON_PRESS_ALPHA` | `0.70f` | Same, while pressed. | [Interaction](Interaction#custom-hover-and-pressed-colors) |
 
@@ -177,6 +179,8 @@ Leaves with no id and no block. Safe to use in loops.
 | `Grow` | `Grow()` | Take the remaining space, shared with sibling `Grow()`s. | [Layout](Layout#sizing) |
 | `Fixed` | `Fixed(n)` | Exactly `n` pixels. | [Layout](Layout#sizing) |
 | `Percent` | `Percent(p)` | Fraction of the parent, `p` from 0.0 to 1.0. | [Layout](Layout#sizing) |
+| `GrowMinMax` | `GrowMinMax(min, max)` | `Grow()` bounded to `[min, max]` pixels. `max` 0 is unbounded. | [Layout](Layout#sizing) |
+| `FitMinMax` | `FitMinMax(min, max)` | `Fit()` bounded to `[min, max]` pixels. `max` 0 is unbounded. | [Layout](Layout#sizing) |
 | `SizingAll` | `.sizing = SizingAll(Grow())` | Same sizing on both axes. | [Layout](Layout#sizing) |
 | `SizingOnly` | `.sizing = SizingOnly(.width = Fixed(200))` | Set one axis by name. The other is `Fit()`. | [Layout](Layout#sizing) |
 | `PadAll` | `PadAll(n)` | `n` on every side. | [Layout](Layout#padding) |
@@ -254,6 +258,8 @@ Each is a `#define` onto the Clay type, so the two spellings are interchangeable
 | `CC_BoundingBox` | `Clay_BoundingBox` | `{x, y, width, height}`, passed to `CC_DrawFn` |
 | `CC_ElementId` | `Clay_ElementId` | Hashed element id |
 | `CC_ErrorData` | `Clay_ErrorData` | Error handler argument |
+| `CC_ElementData` | `Clay_ElementData` | `{boundingBox, found}`, from `CC_ElementDataOf` |
+| `CC_PointerCaptureMode` | `Clay_PointerCaptureMode` | `.floating.pointerCaptureMode` |
 | `CC_RenderCommand`, `CC_RenderCommandArray` | `Clay_RenderCommand`, `Clay_RenderCommandArray` | What `CC_End` returns |
 | `CC_RenderCommandArray_Get` | `Clay_RenderCommandArray_Get` | Index into the array |
 
@@ -268,6 +274,7 @@ Each is a `#define` onto the Clay type, so the two spellings are interchangeable
 | `CC_TEXT_WRAP_WORDS` *(default)*, `CC_TEXT_WRAP_NEWLINES`, `CC_TEXT_WRAP_NONE` | `Text` `.wrapMode` ([Text](Text#wrapping)) |
 | `CC_TEXT_ALIGN_LEFT` *(default)*, `CC_TEXT_ALIGN_CENTER`, `CC_TEXT_ALIGN_RIGHT` | `Text` `.textAlignment` ([Text](Text#alignment)) |
 | `CC_ATTACH_TO_*`, `CC_ATTACH_POINT_*` | `.floating` ([Floating](Floating#fields)) |
+| `CC_POINTER_CAPTURE_MODE_CAPTURE` *(default)*, `CC_POINTER_CAPTURE_MODE_PASSTHROUGH` | `.floating.pointerCaptureMode`. Passthrough lets clicks reach what is under a floating element. |
 | `CC_RENDER_COMMAND_TYPE_CUSTOM` | `CC_RenderCommand.commandType` for `Draw`, `Shadow` and `CircularProgress` output |
 | `CC_TRANSITION_*`, `CC_EXIT_TRANSITION_ORDERING_*` | See [Transitions](#transitions) above |
 
