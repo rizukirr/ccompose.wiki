@@ -181,3 +181,4 @@ In [headless builds](Headless-Mode), `CC_ScrollUpdate` is a no-op because no ray
 - Clamping uses the previous frame's content size. Set `.noClamp` and provide your own clamp if a resize must take effect immediately.
 - To show a scrollbar, create a floating box with a thumb sized from `view_size / content_size`.
 - For inertia, store a velocity and reduce it after release. For snapping, animate the offset toward the target each frame.
+- Clip regions nest. A clipped child inside a scroll container, such as a cell with `.clip = {.horizontal = true}`, is clipped to its own bounds and to the container's. Ending the child restores the container's clip, and `Draw` callbacks are clipped the same way. Before v0.1.8 the raylib renderer turned clipping off when an inner region ended, so scrolled content could draw over elements above the container.
