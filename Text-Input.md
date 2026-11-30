@@ -59,7 +59,7 @@ The return value is a bitmask of `CC_TextInputEvent`.
 
 ## Focus rules
 
-Clicking the field takes keyboard focus. Clicking elsewhere, Escape or Enter releases it. While focused it reads typed characters, Backspace, Delete, Left, Right, Home, End, Ctrl+A and Ctrl+V. `CC_TextInputFocused("id")` reports focus and `CC_TextInputBlur()` drops it. `CC_Init` turns off raylib's default Escape-closes-window key so Escape can blur a field.
+Clicking the field takes keyboard focus. Clicking elsewhere, Escape or Enter releases it. While focused it reads typed characters, Backspace, Delete, Left, Right, Home, End, Ctrl+A and Ctrl+V. `CC_TextInputFocused("id")` reports focus and `CC_TextInputBlur()` drops it. `CC_TextInputFocus("id")` gives a field focus from code, for one that just appeared: the next `CC_TextInput` with that id reports `CC_TEXT_INPUT_FOCUSED` once and reads keys. `CC_Init` turns off raylib's default Escape-closes-window key so Escape can blur a field.
 
 ## A typical pattern
 
