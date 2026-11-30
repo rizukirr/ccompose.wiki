@@ -13,7 +13,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure     # run the tests
 ```
 
-Close the window or press `ESC` to quit.
+Close the window to quit.
 
 See [Building](Building) for platform packages, vcpkg, cross-compiling, headless builds, and CMake options. See [Web (WASM)](Web) for browser builds.
 

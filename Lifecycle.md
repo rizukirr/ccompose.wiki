@@ -48,11 +48,10 @@ Returns `!WindowShouldClose()` with raylib. Use it as the main-loop condition. I
 
 #### Quitting
 
-`WindowShouldClose()` becomes true when the user clicks the window's close button or presses raylib's exit key, which is `ESC` by default. ccompose has no quit API of its own. Use raylib directly:
+`WindowShouldClose()` becomes true when the user clicks the window's close button or presses raylib's exit key. `CC_Init()` sets the exit key to `KEY_NULL`, so `ESC` does not quit: it releases a focused [text input](Text-Input) instead. ccompose has no quit API of its own. Use raylib directly:
 
 ```c
-SetExitKey(KEY_NULL);           // after CC_Init(): ESC no longer quits
-                                // or SetExitKey(KEY_Q) to pick another key
+SetExitKey(KEY_Q);              // after CC_Init(): Q quits (ccompose sets KEY_NULL)
 
 bool quit = false;
 while (CC_Running() && !quit) {
