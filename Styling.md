@@ -1,17 +1,17 @@
 # Styling
 
-Visual surface fields are set as top-level members of the element declaration — they live alongside `.layout`, not nested inside it. This page covers backgrounds, corner radius, borders, shadows, and aspect ratio. For images, see the dedicated [Images](Images) page.
+Set backgrounds, corner radius, borders, shadows, and aspect ratio as top-level element fields alongside `.layout`. For texture rendering, see [Images](Images).
 
 ## Colors
 
-`Color(r, g, b, a)` constructs a `CC_Color` with 0–255 channels, alpha included:
+`Color(r, g, b, a)` constructs a `CC_Color` with 0 to 255 channels, alpha included:
 
 ```c
 Color(18, 18, 20, 255)    // opaque near-black
 Color(255, 0, 0, 128)     // translucent red
 ```
 
-It's a compound-literal macro, so it's usable anywhere a `CC_Color` is expected — element declarations, text styles, borders, overlays. `CC_Color` is a typedef of `Clay_Color`; both spellings are interchangeable.
+`Color` expands to a compound literal wherever a `CC_Color` is expected, including element declarations, text styles, borders, and overlays. `CC_Color` is a typedef of `Clay_Color`.
 
 ### Hex form
 
@@ -23,12 +23,12 @@ It's a compound-literal macro, so it's usable anywhere a `CC_Color` is expected 
 .overlayColor    = ColorHexA(0x00000020),        // 12.5% black wash
 ```
 
-- **`ColorHex(0xRRGGBB)`** — three-byte RGB, alpha forced to `255`.
-- **`ColorHexA(0xRRGGBBAA)`** — four-byte RGBA, alpha in the bottom byte.
+- `ColorHex(0xRRGGBB)`: three-byte RGB, alpha forced to `255`.
+- `ColorHexA(0xRRGGBBAA)`: four-byte RGBA, alpha in the bottom byte.
 
-Two macros rather than one because a single `0x1E1E22` hex literal can't disambiguate RGB from RGBA — guessing from magnitude would be fragile. Pick the macro that matches your intent and the call site stays unambiguous.
+Use `ColorHex` for RGB literals and `ColorHexA` for RGBA literals. The macro determines whether the value includes alpha.
 
-Both macros are pure preprocessor: they expand to a `CC_Color` compound literal with zero runtime cost, work in headless builds, and don't depend on raylib's own `GetColor` (which returns raylib's `Color` struct, not `CC_Color`).
+Both macros expand to `CC_Color` compound literals, work in headless builds, and have no runtime cost. raylib's `GetColor` returns its own `Color` type, so use the ccompose macros for `CC_Color` fields.
 
 ## Background and overlay
 
@@ -38,8 +38,8 @@ Box("Card",
     .overlayColor    = Color(0, 0, 0, 32))        // 12% black wash over everything
 ```
 
-- **`.backgroundColor`** — base fill. On an `Image` element, this color acts as a tint on the texture — see [Images](Images).
-- **`.overlayColor`** — a translucent color blended over the element **and all its descendants**. Think of it as the "mix" operator in GLSL — useful for dimming a panel without touching each child's colors.
+- `.backgroundColor` fills the element. On `Image`, it tints the texture. See [Images](Images).
+- `.overlayColor` blends over the element and all its descendants. Use it to dim a panel without changing each child's colors.
 
 ## Corner radius
 
@@ -50,7 +50,7 @@ Box("Card",
 | `RadiusAll(n)` | All four corners = `n`. Use large values (e.g. `999`) for a pill/circle shape on a square element. |
 | `RadiusTopBottom(t, b)` | Top corners = `t`, bottom corners = `b`. Cards with a rounded top edge and flat bottom. |
 | `RadiusLeftRight(l, r)` | Left corners = `l`, right corners = `r`. |
-| `RadiusOnly(.topLeft = ..., .topRight = ..., .bottomLeft = ..., .bottomRight = ...)` | Designated init; unspecified corners default to `0`. |
+| `RadiusOnly(.topLeft = ..., .topRight = ..., .bottomLeft = ..., .bottomRight = ...)` | Designated init. Unspecified corners default to `0`. |
 
 ```c
 .cornerRadius = RadiusAll(8)
@@ -62,13 +62,13 @@ Box("Card",
 
 ## Borders
 
-Borders are configured with `.border = { ... }` — a `CC_BorderElementConfig` with two fields: `.color` (a `CC_Color`) and `.width` (a `CC_BorderWidth`). The width sub-struct has the same Flutter-style sugar as padding:
+Set `.border = { ... }` with two fields: `.color` takes a `CC_Color`, and `.width` takes a `CC_BorderWidth`. Use these helpers to set edge widths:
 
 | Helper | Meaning |
 | --- | --- |
 | `BorderAll(n)` | `n` pixels on all four sides, no between-children divider. |
 | `BorderSymmetric(h, v)` | `h` on left/right, `v` on top/bottom, no between-children divider. |
-| `BorderOnly(.left = ..., .right = ..., .top = ..., .bottom = ..., .betweenChildren = ...)` | Designated init; unspecified default to `0`. |
+| `BorderOnly(.left = ..., .right = ..., .top = ..., .bottom = ..., .betweenChildren = ...)` | Designated init. Unspecified default to `0`. |
 
 ```c
 Column("Panel",
@@ -82,7 +82,7 @@ Column("Panel",
 
 ### Border width fields
 
-`CC_BorderWidth` has five fields. The helpers above set the four edges; `.betweenChildren` is reachable only via `BorderOnly` (or a literal struct):
+`CC_BorderWidth` contains four edge widths and `.betweenChildren`. Set `.betweenChildren` with `BorderOnly` or a literal struct:
 
 | Field | Effect |
 | --- | --- |
@@ -92,7 +92,7 @@ Column("Panel",
 | `.bottom` | Bottom edge thickness |
 | `.betweenChildren` | Divider thickness between adjacent children |
 
-`.betweenChildren` gives you a "separator" effect without manually inserting spacer elements — Clay draws a line between each pair of siblings, oriented according to the container's layout direction:
+Clay draws `.betweenChildren` as a line between each pair of siblings, oriented along the container's layout direction:
 
 ```c
 Column("List",
@@ -105,7 +105,7 @@ Column("List",
 }
 ```
 
-Borders honor `.cornerRadius` — a rounded-corner element with a border gets a rounded border.
+Borders follow the element's `.cornerRadius`.
 
 ## Shadow
 
@@ -145,14 +145,14 @@ How it draws:
 
 Limits:
 
-- An element has one `.custom` slot, so it can't have both a shadow and a `Draw` callback. `Draw` / `DrawRow` / `DrawColumn` overwrite `.custom`, so a `Shadow` passed to them is dropped. Wrap the drawn element in a parent that carries the shadow instead. See [Custom Drawing](Custom-Drawing).
-- Shadows live in a per-frame pool of `CC_SHADOW_POOL_SIZE` (128) entries that `CC_Begin()` empties. Past that, `Shadow()` returns `{.customData = NULL}` and the element just has no shadow.
-- Clay skips elements that are fully off-screen, so their shadow isn't drawn even if it would reach on-screen.
-- In headless builds `Shadow()` still fills its slot and the element emits a CUSTOM render command tagged `CC_SHADOW_TAG`, so tests can inspect it. Nothing draws it.
+- An element has one `.custom` slot, so it can't have both a shadow and a `Draw` callback. `Draw` / `DrawRow` / `DrawColumn` overwrite `.custom`, so a `Shadow` passed to them is dropped. Wrap the drawn element in a parent that carries the shadow instead. See [Custom drawing](Custom-Drawing).
+- Shadows use a per-frame pool of `CC_SHADOW_POOL_SIZE` (128) entries, reset by `CC_Begin()`. When the pool is full, `Shadow()` returns `{.customData = NULL}` and the element has no shadow.
+- Clay skips fully off-screen elements, including their shadows, even when a shadow would extend on-screen.
+- Headless builds emit a CUSTOM render command tagged `CC_SHADOW_TAG`, which tests can inspect. No renderer draws it.
 
 ## Images
 
-Image rendering has its own dedicated macro, `Image("id", CC_ImageRef*, ...)`, on its own page. Scale modes (`ImgFill` / `ImgFit` / `ImgCrop`), rounded-corner masking, tinting, and texture loading via `CC_LoadImage` / `CC_UnloadImage` all live there — see [Images](Images).
+Use `Image("id", CC_ImageRef*, ...)` for textures. See [Images](Images) for scale modes, rounded corners, tinting, and loading.
 
 ```c
 Texture2D avatar = CC_LoadImage("resources/avatar.png");
@@ -173,7 +173,7 @@ Box("Video",
     .backgroundColor = Color(0, 0, 0, 255)) { }
 ```
 
-- The value is **width / height** — `16.0f / 9.0f` gives a landscape 16:9 shape.
+- The value is width / height: `16.0f / 9.0f` gives a landscape 16:9 shape.
 - Common values: `1.0f` (square), `16.0f/9.0f`, `4.0f/3.0f`, `9.0f/16.0f` (portrait).
 - Pair with an explicit `Grow()` or `Fixed(px)` on one axis so Clay has a stable constraint to drive the other axis from.
 

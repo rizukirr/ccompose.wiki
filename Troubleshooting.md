@@ -1,30 +1,30 @@
 # Troubleshooting
 
-Common build and runtime mistakes, with fixes.
+Find a build error or runtime symptom below and apply the listed fix.
 
 ## Compile errors
 
 ### `undefined reference to CC__MousePressedThisFrame`
 
-You're linking against something that doesn't include the ccompose implementation. Check that your target links to the `ccompose` (or `ccompose_headless`) library, not just including `ccompose.h`.
+Link your target to `ccompose` or `ccompose_headless` so it includes the implementation. Including `ccompose.h` alone does not define the functions.
 
 ### `raylib.h: No such file or directory` in a headless build
 
-ccompose only exposes `raylib.h` on the include path when the raylib backend is enabled. If you're building headless with `-DCCOMPOSE_BACKEND_RAYLIB=OFF`, remove `#include "raylib.h"` and any `raylib` calls from that TU — or split raylib-specific code out behind `#ifndef CCOMPOSE_NO_BACKEND`.
+Headless builds (`-DCCOMPOSE_BACKEND_RAYLIB=OFF`) exclude `raylib.h` from the include path. Remove raylib includes and calls from headless source files, or guard that code with `#ifndef CCOMPOSE_NO_BACKEND`.
 
 ## Runtime / Clay errors
 
-ccompose prints Clay error text to `stderr` by default (or calls your custom handler if you registered one with `CC_SetErrorHandler`). The most common ones:
+ccompose prints Clay errors to `stderr` unless you set a handler with `CC_SetErrorHandler`. These errors identify common layout problems:
 
 ### `CLAY_ERROR_TYPE_UNBALANCED_OPEN_CLOSE`
 
-You opened more elements than you closed. Almost always caused by one of:
+Clay has more open elements than close calls. Check the control flow inside container blocks:
 
-**`break` inside a container block.**
+`break` inside a container block.
 
 ```c
 Column("X") {
-    if (fail) break;              // ❌ skips CC_CloseScope
+    if (fail) break;              // Incorrect: skips CC_CloseScope
     Text("ok", ...);
 }
 ```
@@ -33,30 +33,30 @@ Use `continue` instead (it runs the for-loop's step clause, closing the element 
 
 ```c
 Column("X") {
-    if (fail) continue;           // ✅
+    if (fail) continue;           // Runs the close step
     Text("ok", ...);
 }
 ```
 
-Or wrap the block in a helper function and `return`:
+`return` also skips the loop's close step, even inside a helper function:
 
 ```c
 static void build_maybe(bool fail) {
     Column("X") {
-        if (fail) return;         // ✅ function return destroys scope
+        if (fail) return;         // Incorrect: skips CC_CloseScope
         Text("ok", ...);
     }
 }
 ```
 
-**`return` from inside a container block in a function that expects cleanup after.**
+Let the container block finish before returning from the helper.
 
-Same fix as above — the close step runs before the function returns, so this is actually fine. The problem is only with `break` and `goto` that jumps **out of** the loop without running the step clause.
+A `goto` that leaves the block also skips its close step.
 
-**Container macro used as the unbraced body of an `if`.**
+Container macro used as the unbraced body of an `if`.
 
 ```c
-if (show_sidebar) Column("Sidebar") { ... }   // ❌ scoping weirdness
+if (show_sidebar) Column("Sidebar") { ... }   // Incorrect: scoping weirdness
 ```
 
 Wrap in braces:
@@ -72,7 +72,7 @@ if (show_sidebar) {
 You reused the same id (ids hash by content, so this also happens with `snprintf`'d strings that produce the same bytes) for two different elements in the same frame. Clay requires ids to be globally unique per layout.
 
 ```c
-// ❌ both Column and the Box inside PrayerCard use "Spacer"
+// Both boxes use the same id in one frame.
 Row("Toolbar") {
     Box("Spacer", .layout = { .sizing = { Grow(), Fit() } });
 }
@@ -81,14 +81,14 @@ Column("PrayerCard") {
 }
 ```
 
-Fix — prefer an anonymous leaf when the element is pure layout filler:
+Use an anonymous leaf for layout filler:
 
 ```c
 Row("Toolbar")      { HSpacer(); }
 Column("PrayerCard") { VSpacer(); }
 ```
 
-See [Spacer & Divider](Spacer-and-Divider). For named elements that legitimately repeat (list rows, buttons in a grid), format a unique id with `snprintf` and pass it directly — ccompose macros accept any `const char *`:
+See [Spacer and divider](Spacer-and-Divider). For repeated named elements, format a unique id with `snprintf`:
 
 ```c
 for (int i = 0; i < count; ++i) {
@@ -124,50 +124,50 @@ Clay_SetMaxMeasureTextCacheWordCount(32768);
 
 A floating element set `.floating.attachTo = CC_ATTACH_TO_ELEMENT_WITH_ID` with a `.parentId` that doesn't match any element in the current frame. Make sure:
 
-- The anchor element with that id is actually declared earlier in the layout.
+- The anchor element with that id is declared earlier in the layout.
 - You're passing `CLAY_ID("name").id` (the hashed `uint32_t`), not the raw string `"name"`.
 
 ## Visual / interaction problems
 
 ### Hover / click lags by one frame
 
-This is expected. Clay's pointer check runs against the **previous** frame's layout, so the first frame a new element is visible `CC_Hovered` / `CC_Clicked` return `false`. At 60+ FPS it's invisible. If you really need same-frame detection (e.g. for teleported elements), check the pointer position manually against the element's rect.
+Clay tests the pointer against the previous frame's layout. On the first frame an element appears, `CC_Hovered` and `CC_Clicked` return `false`. For detection in the frame when you move an element, test pointer coordinates against its rectangle yourself.
 
 ### `CC_Clicked` always returns false in tests
 
-In headless mode, `CC__MousePressedThisFrame()` is a hard `false` — there's no raylib to read mouse buttons from. See [Headless Mode → Pointer input in tests](Headless-Mode#pointer-input-in-tests) for how to simulate clicks.
+`CC__MousePressedThisFrame()` always returns `false` in headless mode. See [Pointer input in tests](Headless-Mode#pointer-input-in-tests) for simulated pointer and press handling.
 
 ### A child paints outside its parent
 
-Clay doesn't clip by default. Set `.clip = { .horizontal = true, .vertical = true }` on the parent if you want overflow hidden. See [Scroll & Clip](Scroll).
+Clay doesn't clip by default. Set `.clip = { .horizontal = true, .vertical = true }` on the parent if you want overflow hidden. See [Scroll and clip](Scroll).
 
 ### Text doesn't wrap
 
 Two possible causes:
 
-1. The parent has `Fit()` sizing on the wrap axis. `Fit()` shrink-wraps around children — there's no bound for text to wrap against. Switch the parent to `Grow()` or `Fixed(px)`.
+1. The parent has `Fit()` sizing on the wrap axis. `Fit()` shrink-wraps around children: there's no bound for text to wrap against. Switch the parent to `Grow()` or `Fixed(px)`.
 2. `.wrapMode = CC_TEXT_WRAP_NONE` was explicitly set. Default is `CC_TEXT_WRAP_WORDS`.
 
 ### Custom font loaded but not shown
 
-- Did you call `CC_LoadFont()` **after** `CC_Init()`? Before `CC_Init()` raylib has no GL context and font loading fails silently with `-1`.
-- Check the return value — `-1` means the load failed. Fall back to `0` to keep going:
+- Call `CC_LoadFont()` after `CC_Init()` so raylib has a GL context.
+- Check the returned id. A value of `-1` means loading failed. Fall back to slot `0` if needed:
 
   ```c
   int FONT_UI = CC_LoadFont("resources/Inter.ttf", 16);
   if (FONT_UI < 0) FONT_UI = 0;
   ```
-- Are you passing the returned id into `.fontId`? The macro uses the global font when `.fontId` is `0`.
+- Pass the returned id as `.fontId`, or select it with `CC_InitFont`. A `.fontId` of `0` uses the global font.
 
 ### Sidebar `Button`s visually overlap or don't stack
 
-Make sure the parent `Column`'s `.layout.childGap` is set and that each `Button` has `.sizing = { Grow(), Fit() }` — `Grow()` on width so they fill the sidebar, `Fit()` on height so the button is only as tall as its padding + content.
+Set the parent `Column`'s `.layout.childGap`, and give each `Button` `.sizing = { Grow(), Fit() }`. The width fills the sidebar, and the height fits the padding and content.
 
 ## Build system quirks
 
 ### raylib fetched from source fails on Linux
 
-You're missing X11/GL development headers. Install them (see [Building → Linux](Building#linux)), or install a raylib package so CMake doesn't fall back to FetchContent.
+Install the X11 and GL development headers listed under [Building: Linux](Building#linux), or install a raylib package so CMake can skip FetchContent.
 
 ### `find_package(raylib)` picks up the wrong version
 
@@ -195,7 +195,7 @@ MSVC and older GCC versions may not accept `23` even with a recent ccompose.
 
 ## Still stuck?
 
-- Read `include/ccompose.h` — it's the authoritative reference and has the most detailed doc comments.
-- Check the smoke test (`tests/smoke_test.c`) for a minimal working headless program.
-- Check the demo (`examples/demo.c`) for a full raylib-backed example with interactive buttons.
-- File an issue at the [ccompose repo](https://github.com/rizukirr/ccompose) with a minimal reproducer.
+- Read the API comments in `include/ccompose.h`.
+- Use `tests/smoke_test.c` as a minimal headless program.
+- Use `examples/demo.c` as an interactive raylib example.
+- File an issue in the [ccompose repository](https://github.com/rizukirr/ccompose) with a minimal reproducer.

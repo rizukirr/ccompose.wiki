@@ -1,8 +1,8 @@
-# API Reference
+# API reference
 
-Every public name in `ccompose.h`, grouped by what it does. Each row links to the page that explains it with examples. Names marked *raylib only* are not declared in a headless build (`-DCCOMPOSE_BACKEND_RAYLIB=OFF`).
+Look up public macros, functions, types, and constants from `ccompose.h` by purpose. Each row links to examples. Names marked *raylib only* are unavailable in headless builds (`-DCCOMPOSE_BACKEND_RAYLIB=OFF`).
 
-Names starting with `CC__` (two underscores) and names ending in `_` (such as `CC_BOX_IMPL_`) are internal. They appear in the header only because macros expand into them. Don't call them directly.
+Names starting with `CC__` (two underscores) or ending in `_`, such as `CC_BOX_IMPL_`, support macro expansion. Treat them as internal.
 
 ## Contents
 
@@ -40,7 +40,7 @@ Names starting with `CC__` (two underscores) and names ending in `_` (such as `C
 | `CC_Begin` | `void (void)` | Start a frame: read input, reset per-frame pools, begin the Clay layout. | [Lifecycle](Lifecycle#void-cc_beginvoid) |
 | `CC_End` | `CC_RenderCommandArray (void)` | Finish the layout, draw it, present. Returns the render commands. | [Lifecycle](Lifecycle#cc_rendercommandarray-cc_endvoid) |
 | `CC_RUN_LOOP` | `CC_RUN_LOOP(frame_fn)` | Portable main loop: a `while` natively, `emscripten_set_main_loop` on the web. | [Web (WASM)](Web#writing-portable-code-cc_run_loop) |
-| `CC_SetViewport` | `void (float width, float height)` | Layout size for headless runs. No effect with raylib, which reads the window size every frame. | [Headless Mode](Headless-Mode) |
+| `CC_SetViewport` | `void (float width, float height)` | Layout size for headless runs. No effect with raylib, which reads the window size every frame. | [Headless mode](Headless-Mode) |
 
 ## Fonts
 
@@ -99,11 +99,11 @@ Leaves with no id and no block. Safe to use in loops.
 
 | Name | Form | What it does | Page |
 | --- | --- | --- | --- |
-| `HSpacer` | `HSpacer()` | Grows along the width. Pushes siblings apart in a `Row`. | [Spacer & Divider](Spacer-and-Divider#hspacer--vspacer) |
-| `VSpacer` | `VSpacer()` | Grows along the height. Pushes siblings apart in a `Column`. | [Spacer & Divider](Spacer-and-Divider#hspacer--vspacer) |
-| `Spacer` | `Spacer(.width = ..., .height = ...)` | Spacer with explicit sizing per axis. Unset axes are `Fit()`. Fields: `CC_SpacerOpts`. | [Spacer & Divider](Spacer-and-Divider#spacer-per-axis-sizing) |
-| `HDivider` | `HDivider(.length, .thickness, .color)` | Horizontal rule. `length` 0 grows, `thickness` defaults to 1, `color` to the global font color. Fields: `CC_DividerOpts`. | [Spacer & Divider](Spacer-and-Divider#hdivider--vdivider) |
-| `VDivider` | `VDivider(.length, .thickness, .color)` | Vertical rule. Same fields as `HDivider`. | [Spacer & Divider](Spacer-and-Divider#hdivider--vdivider) |
+| `HSpacer` | `HSpacer()` | Grows along the width. Pushes siblings apart in a `Row`. | [Spacer and divider](Spacer-and-Divider#hspacer--vspacer) |
+| `VSpacer` | `VSpacer()` | Grows along the height. Pushes siblings apart in a `Column`. | [Spacer and divider](Spacer-and-Divider#hspacer--vspacer) |
+| `Spacer` | `Spacer(.width = ..., .height = ...)` | Spacer with explicit sizing per axis. Unset axes are `Fit()`. Fields: `CC_SpacerOpts`. | [Spacer and divider](Spacer-and-Divider#spacer-per-axis-sizing) |
+| `HDivider` | `HDivider(.length, .thickness, .color)` | Horizontal rule. `length` 0 grows, `thickness` defaults to 1, `color` to the global font color. Fields: `CC_DividerOpts`. | [Spacer and divider](Spacer-and-Divider#hdivider--vdivider) |
+| `VDivider` | `VDivider(.length, .thickness, .color)` | Vertical rule. Same fields as `HDivider`. | [Spacer and divider](Spacer-and-Divider#hdivider--vdivider) |
 | `CC_HSpacer`, `CC_VSpacer`, `CC_Spacer`, `CC_HDivider`, `CC_VDivider` | functions | What the macros above call. | |
 
 ## Progress indicators
@@ -129,12 +129,12 @@ Leaves with no id and no block. Safe to use in loops.
 
 | Name | Form | What it does | Page |
 | --- | --- | --- | --- |
-| `Draw` | `Draw("id", CC_DrawFn fn, void *user, .field = ...) { }` | A `Column` whose final bounding box is passed to your callback, so you can draw into it with raylib. | [Custom Drawing](Custom-Drawing) |
-| `DrawRow` | `DrawRow("id", fn, user, ...) { }` | Same, with children flowing left to right. | [Custom Drawing](Custom-Drawing#leaf-vs-block-form) |
-| `DrawColumn` | `DrawColumn("id", fn, user, ...) { }` | Same as `Draw`. | [Custom Drawing](Custom-Drawing#leaf-vs-block-form) |
-| `CC_DrawFn` | `void (*)(CC_BoundingBox bb, void *user)` | Callback type. `bb` is in screen pixels. | [Custom Drawing](Custom-Drawing#callback-signature) |
-| `CC_AcquireDrawSlot` | `CC_DrawSlot *(CC_DrawFn fn, void *user)` | Pool call behind the macros. Use it to attach a callback to `Element` or another container. Returns `NULL` when the 128-entry pool is full. | [Custom Drawing](Custom-Drawing#escape-hatch-attaching-a-callback-to-a-non-draw-element) |
-| `CC_DrawSlot` | struct | Pool entry. Don't fill it yourself. | [Custom Drawing](Custom-Drawing#slot-pool) |
+| `Draw` | `Draw("id", CC_DrawFn fn, void *user, .field = ...) { }` | A `Column` whose final bounding box is passed to your callback, so you can draw into it with raylib. | [Custom drawing](Custom-Drawing) |
+| `DrawRow` | `DrawRow("id", fn, user, ...) { }` | Same, with children flowing left to right. | [Custom drawing](Custom-Drawing#leaf-vs-block-form) |
+| `DrawColumn` | `DrawColumn("id", fn, user, ...) { }` | Same as `Draw`. | [Custom drawing](Custom-Drawing#leaf-vs-block-form) |
+| `CC_DrawFn` | `void (*)(CC_BoundingBox bb, void *user)` | Callback type. `bb` is in screen pixels. | [Custom drawing](Custom-Drawing#callback-signature) |
+| `CC_AcquireDrawSlot` | `CC_DrawSlot *(CC_DrawFn fn, void *user)` | Pool call behind the macros. Use it to attach a callback to `Element` or another container. Returns `NULL` when the 128-entry pool is full. | [Custom drawing](Custom-Drawing#escape-hatch-attaching-a-callback-to-a-non-draw-element) |
+| `CC_DrawSlot` | struct | Pool entry. Don't fill it yourself. | [Custom drawing](Custom-Drawing#slot-pool) |
 
 ## Interaction
 
@@ -150,12 +150,12 @@ Leaves with no id and no block. Safe to use in loops.
 
 | Name | Form | What it does | Page |
 | --- | --- | --- | --- |
-| `CC_ScrollUpdate` | `CC_ScrollUpdate(CC_Scroll *s, "id", .horizontal, .vertical, .wheel, .drag, .wheelSpeed, .noClamp)` | Drive a scroll offset from wheel and drag input, clamped to the content. Call before the element. No-op headless. | [Scroll & Clip](Scroll#cc_scroll) |
-| `CC_Scroll` | `struct { CC_Vector2 offset; bool dragging; }` | Your persistent scroll state. Feed `offset` into `.clip`. | [Scroll & Clip](Scroll#cc_scroll) |
-| `CC_ScrollConfig` | struct | Fields for `CC_ScrollUpdate`. `wheelSpeed` defaults to 40 px. | [Scroll & Clip](Scroll#cc_scrollconfig-designated-init-into-cc_scrollupdate) |
-| `ClipX` | `.clip = ClipX(CC_Vector2 offset)` | Clip and scroll horizontally. | [Scroll & Clip](Scroll#clip-shorthands) |
-| `ClipY` | `.clip = ClipY(offset)` | Clip and scroll vertically. | [Scroll & Clip](Scroll#clip-shorthands) |
-| `ClipXY` | `.clip = ClipXY(offset)` | Both axes. | [Scroll & Clip](Scroll#clip-shorthands) |
+| `CC_ScrollUpdate` | `CC_ScrollUpdate(CC_Scroll *s, "id", .horizontal, .vertical, .wheel, .drag, .wheelSpeed, .noClamp)` | Drive a scroll offset from wheel and drag input, clamped to the content. Call before the element. No-op headless. | [Scroll and clip](Scroll#cc_scroll) |
+| `CC_Scroll` | `struct { CC_Vector2 offset; bool dragging; }` | Your persistent scroll state. Feed `offset` into `.clip`. | [Scroll and clip](Scroll#cc_scroll) |
+| `CC_ScrollConfig` | struct | Fields for `CC_ScrollUpdate`. `wheelSpeed` defaults to 40 px. | [Scroll and clip](Scroll#cc_scrollconfig-designated-init-into-cc_scrollupdate) |
+| `ClipX` | `.clip = ClipX(CC_Vector2 offset)` | Clip and scroll horizontally. | [Scroll and clip](Scroll#clip-shorthands) |
+| `ClipY` | `.clip = ClipY(offset)` | Clip and scroll vertically. | [Scroll and clip](Scroll#clip-shorthands) |
+| `ClipXY` | `.clip = ClipXY(offset)` | Both axes. | [Scroll and clip](Scroll#clip-shorthands) |
 
 ## Floating
 

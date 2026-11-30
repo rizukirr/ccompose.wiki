@@ -1,6 +1,6 @@
 # Layout
 
-Layout is configured through `.layout = { ... }` on any container. It's a direct-through to Clay's `Clay_LayoutConfig` struct — ccompose doesn't rename or wrap any fields.
+Set `.layout = { ... }` on a container using fields from `Clay_LayoutConfig`.
 
 ```c
 Column("Root",
@@ -14,7 +14,7 @@ Column("Root",
 
 ## Sizing
 
-`.sizing` is a pair of `CC_SizingAxis` values — one for width, one for height. ccompose provides per-axis helpers and a pair of struct shortcuts:
+Set width and height with a pair of `CC_SizingAxis` values. Use these helpers for individual axes or the whole `CC_Sizing` struct:
 
 | Helper | Returns | Meaning |
 | --- | --- | --- |
@@ -22,8 +22,8 @@ Column("Root",
 | `Grow()` | `CC_SizingAxis` | Consume all remaining space on this axis, shared proportionally between siblings. Like CSS `flex: 1`. |
 | `Fixed(px)` | `CC_SizingAxis` | Exactly `px` pixels on this axis. |
 | `Percent(p)` | `CC_SizingAxis` | `p × parent-size`, with `p` a float in `[0.0, 1.0]`. Clay errors out on values outside this range. |
-| `SizingAll(s)` | `CC_Sizing` | Both axes use the same sizing — e.g. `SizingAll(Grow())`. |
-| `SizingOnly(.width = ..., .height = ...)` | `CC_Sizing` | Designated init; unspecified axis defaults to `Fit()`. |
+| `SizingAll(s)` | `CC_Sizing` | Both axes use the same sizing: e.g. `SizingAll(Grow())`. |
+| `SizingOnly(.width = ..., .height = ...)` | `CC_Sizing` | Designated init. Unspecified axis defaults to `Fit()`. |
 
 ```c
 .layout = { .sizing = SizingAll(Grow()) }                           // fill the container
@@ -47,7 +47,7 @@ Column("Root",
 | --- | --- |
 | `PadAll(n)` | `n` pixels on all four sides. |
 | `PadSymmetric(h, v)` | `h` on left/right, `v` on top/bottom. |
-| `PadOnly(.left = ..., .top = ..., .right = ..., .bottom = ...)` | Designated init; unspecified sides default to `0`. |
+| `PadOnly(.left = ..., .top = ..., .right = ..., .bottom = ...)` | Designated init. Unspecified sides default to `0`. |
 
 ```c
 .layout = { .padding = PadAll(16) }
@@ -55,7 +55,7 @@ Column("Root",
 .layout = { .padding = PadOnly(.left = 16, .top = 8) }         // others = 0
 ```
 
-Padding eats into the element's bounding box — it does **not** grow the box. A `Fixed(100)` element with `PadAll(20)` gives children a `60 × 60` content area.
+Padding reduces the space available to children inside the bounding box. A `Fixed(100)` square with `PadAll(20)` leaves a `60 × 60` content area.
 
 ## Child gap
 
@@ -69,11 +69,11 @@ Column("List", .layout = { .childGap = 8 }) {
 }
 ```
 
-For divider lines between children (instead of just space), use `.border.width.betweenChildren` — see [Styling → Borders](Styling#borders).
+For lines between children, set `.border.width.betweenChildren`. See [Styling: borders](Styling#borders).
 
 ## Child alignment
 
-`.childAlignment` controls how children are aligned within the parent's bounds on the **cross axis** (perpendicular to the layout direction).
+`.childAlignment` controls how children are aligned within the parent's bounds on the cross axis (perpendicular to the layout direction).
 
 Helpers are axis-tagged so X-axis and Y-axis values can't be silently mixed up:
 
@@ -93,10 +93,10 @@ For the whole field there's also `ChildAlign(.x = ..., .y = ...)`:
                                          .y = AlignYCenter()) }
 ```
 
-Behavior by direction:
+Alignment depends on the container direction:
 
-- **`Column` (top-to-bottom)**: `.x` aligns each child horizontally within the parent's width. `.y` controls how the stack sits within the parent's height.
-- **`Row` (left-to-right)**: `.y` aligns each child vertically within the parent's height. `.x` controls how the row sits within the parent's width.
+- In a `Column`, `.x` aligns each child within the parent's width, and `.y` positions the stack within the parent's height.
+- In a `Row`, `.y` aligns each child within the parent's height, and `.x` positions the row within the parent's width.
 
 ```c
 // A Row where every child is vertically centered inside the 40px bar:
@@ -117,7 +117,7 @@ Column("Centered",
 
 `Column` forces `CC_TOP_TO_BOTTOM`, `Row` forces `CC_LEFT_TO_RIGHT`, `Box` layers its children instead of flowing them (see [Containers](Containers#box)). Setting `.layout.layoutDirection` on these is overwritten by the macro.
 
-If you need a runtime-chosen direction, use `Element(direction, ...)` instead — see [Containers → Element](Containers#element--the-generic-form).
+To choose direction at runtime, use [`Element(direction, ...)`](Containers#element--the-generic-form).
 
 ## Putting it all together
 

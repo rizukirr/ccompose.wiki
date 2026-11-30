@@ -1,6 +1,6 @@
 # Web (WASM)
 
-The same C source builds for the browser through [Emscripten](https://emscripten.org). raylib renders to a WebGL canvas, and ccompose's layout code runs unchanged.
+Build the same C source for the browser with [Emscripten](https://emscripten.org). raylib renders to a WebGL canvas while ccompose handles layout.
 
 ## Build
 
@@ -61,7 +61,7 @@ int main(void) {
 | Native | `while (CC_Running()) frame();` |
 | Web (`__EMSCRIPTEN__` defined) | `emscripten_set_main_loop(frame, 0, 1);` |
 
-The frame function takes no arguments, so anything it reads or writes must be at file scope (or reached through a file-scope pointer). `examples/landing.c` is a complete portable program.
+The frame function takes no arguments. Keep shared state at file scope or access it through a file-scope pointer. See `examples/landing.c` for a complete program.
 
 On the web, `emscripten_set_main_loop` with `simulate_infinite_loop = 1` never returns, so code after `CC_RUN_LOOP` doesn't run. Don't rely on it for cleanup.
 
@@ -96,4 +96,4 @@ Only files packed with `--preload-file` exist at runtime. Load them with the pat
 ## Differences from native
 
 - `CC_Running()` and quit keys mean nothing in the browser. The app runs until the tab closes. See [Lifecycle](Lifecycle#quitting).
-- [Custom Drawing](Custom-Drawing) callbacks run on WebGL (OpenGL ES 2 level), so raylib calls that need desktop GL features may not work.
+- [Custom drawing](Custom-Drawing) callbacks run on WebGL (OpenGL ES 2 level), so raylib calls that need desktop GL features may not work.

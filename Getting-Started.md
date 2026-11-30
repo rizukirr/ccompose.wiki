@@ -1,6 +1,6 @@
-# Getting Started
+# Getting started
 
-Build ccompose, run the demo, and write your first program. If something doesn't work, check [Troubleshooting](Troubleshooting).
+Start by building and running the demo. For build or runtime errors, see [Troubleshooting](Troubleshooting).
 
 ## Build and run the demo
 
@@ -15,7 +15,7 @@ ctest --test-dir build --output-on-failure     # run the tests
 
 Close the window or press `ESC` to quit.
 
-Platform packages, Windows with vcpkg, cross-compiling, headless builds and every CMake option are on [Building](Building). The browser build is on [Web (WASM)](Web).
+See [Building](Building) for platform packages, vcpkg, cross-compiling, headless builds, and CMake options. See [Web (WASM)](Web) for browser builds.
 
 ## Your first program
 
@@ -67,7 +67,7 @@ target_link_libraries(my_app PRIVATE ccompose::ccompose)
 
 ## Next steps
 
-- [Lifecycle](Lifecycle) — `CC_Init`, `CC_Begin`, `CC_End`, fonts, error handlers
-- [Containers](Containers) — `Column`, `Row`, `Box`, `Element` and how they nest
-- [Interaction](Interaction) — add clickable `Button`s with hover feedback
-- [Progress](Progress) — show a progress bar or ring, with a value or animated
+- [Lifecycle](Lifecycle): `CC_Init`, `CC_Begin`, `CC_End`, fonts, error handlers
+- [Containers](Containers): `Column`, `Row`, `Box`, `Element` and how they nest
+- [Interaction](Interaction): add clickable `Button`s with hover feedback
+- [Progress](Progress): show a progress bar or ring, with a value or animated

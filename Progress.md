@@ -1,6 +1,6 @@
 # Progress
 
-Two leaf macros for showing how far along something is. Like [Spacer & Divider](Spacer-and-Divider), they take no ID and no child block, and they are safe to use in loops.
+Use `LinearProgress` for a bar and `CircularProgress` for a ring. Both take no id or child block and are safe to call in loops.
 
 ```c
 LinearProgress(0.4f);                        // bar, 40% full
@@ -49,7 +49,7 @@ Each axis you leave out gets that component's default, so setting only `.height`
 
 ## `LinearProgress`
 
-A horizontal, pill-shaped bar.
+The bar fills horizontally and keeps rounded ends:
 
 ```c
 LinearProgress(ratio,
@@ -75,7 +75,7 @@ The bar is plain layout: a track element with a fill sized by `Percent()`. It em
 
 ## `CircularProgress`
 
-A ring that fills clockwise from 12 o'clock.
+The arc fills clockwise from 12 o'clock:
 
 ```c
 CircularProgress(ratio,
@@ -122,7 +122,7 @@ Row("Loading", .layout = { .childGap = 10,
 
 ## Migrating from v0.1.2
 
-v0.1.2 sized these components with floats. Those options are gone:
+Replace v0.1.2's float sizing options with `.sizing`:
 
 | v0.1.2 | Now |
 | --- | --- |
@@ -134,10 +134,10 @@ v0.1.2 sized these components with floats. Those options are gone:
 
 ## Gotchas
 
-- **`Fit()` means default.** `.sizing = {Fit(), Fit()}` gives the default size, not a zero-size indicator.
-- **Unbounded `Grow()` height.** A bar with `.sizing = {.height = Grow()}` in a parent with no bounded height grows as far as layout allows.
-- **Fixed animation speed.** The sweep and rotation periods are not configurable.
-- **No vertical bar.** `LinearProgress` is horizontal only.
-- **Flat stroke ends.** The ring's arc ends are square, not rounded.
-- **Ring pool limit.** Rings share the per-frame draw-slot limit with `Draw` elements. Past that limit a ring reserves its space and draws nothing.
-- **Zero means empty, not hidden.** `LinearProgress(0)` still draws its track. Skip the call if you want nothing on screen.
+- An omitted axis or `Fit()` uses the component's default size.
+- A `Grow()` height fills the available layout height. Give the parent a bounded height to control it.
+- The animation periods are fixed.
+- `LinearProgress` supports horizontal bars only.
+- The ring's stroke ends are square.
+- Rings share the per-frame draw-slot pool with `Draw`. When the pool is full, a ring keeps its layout space but draws nothing.
+- A zero value still draws the track. Skip the call to hide the indicator.

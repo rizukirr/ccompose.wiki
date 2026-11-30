@@ -1,14 +1,16 @@
-# Interaction — `Button`, `CC_Hovered`, `CC_Clicked`
+<a id="interaction--button-cc_hovered-cc_clicked"></a>
 
-ccompose's interaction helpers sit on top of Clay's `Clay_PointerOver()`. Every frame, `CC_Begin()` forwards the raylib mouse state into Clay, and three small pieces build on that:
+# Interaction: `Button`, `CC_Hovered`, `CC_Clicked`
+
+`CC_Begin()` forwards raylib mouse state to Clay each frame. Query an element by id with `CC_Hovered` or `CC_Clicked`, or use `Button` for background feedback:
 
 | Thing | What it is |
 | --- | --- |
-| `CC_Hovered("id")` | Macro — `true` while the mouse is over the element. |
-| `CC_Clicked("id")` | Macro — `true` on the frame the left mouse button was **pressed** while hovering the element. |
+| `CC_Hovered("id")` | Macro: `true` while the mouse is over the element. |
+| `CC_Clicked("id")` | Macro: `true` on the frame the left mouse button was pressed while hovering the element. |
 | `Button("id", ...)` | Scoped-block macro, same shape as `Row`/`Column`/`Box`. Opens a `CC_LEFT_TO_RIGHT` element and lowers its background alpha while hovered or pressed. Pairs with `CC_Hovered` / `CC_Clicked`. |
 
-ccompose follows the **immediate-mode query idiom** (like Dear ImGui): you declare the UI element and query its state by id. Clay tracks pointer state against the previous frame's layout, so the first frame a button becomes visible it will not register a hover until the next `CC_Begin` tick.
+Declare the UI each frame and query its state by id, as in Dear ImGui. Clay tests the pointer against the previous frame's layout, so a newly visible element can first register hover on the next frame.
 
 ## Typical pattern
 
@@ -27,17 +29,15 @@ Button("Save",
 }
 ```
 
-The `CC_Clicked` query can appear **before or after** the `Button` block — placement doesn't matter within the same frame, because the hover/click check runs against the previous frame's layout. Putting the query above the button keeps the handler close to the element it targets.
+`CC_Clicked` can appear before or after the `Button` block because it queries the previous frame's layout. Put the query near the element it targets.
 
-## Why not a callback?
+<a id="why-not-a-callback"></a>
 
-ccompose deliberately does **not** expose an `.onClick = fn` field, because:
+## Query and callback handling
 
-1. `Clay_ElementDeclaration` is Clay's struct — we can't add fields to it without either wrapping (uglier ergonomics) or mirroring (fragile when Clay upgrades).
-2. Immediate-mode UI libraries are built around queries, not callbacks. Queries compose trivially with your app's state (`if (CC_Clicked(...)) state.page = ...`) and don't require threading a `void *userData` through every handler.
-3. The query pattern matches Dear ImGui, microui, and the other IMGUI-style libraries C developers are most likely coming from.
+Use `CC_Clicked` in normal C control flow to update app state. The element declaration is Clay's struct, so it has no ccompose `.onClick` field. Queries let handlers access app state directly.
 
-If you want callback-style handling, use `Clay_OnHover()` directly — it takes a function pointer and `void *userData` and is called with a `Clay_PointerData` struct that distinguishes hover from press:
+For callback handling, use `Clay_OnHover()`. It accepts a function pointer and `void *userData`, and passes `Clay_PointerData` to distinguish hover from press:
 
 ```c
 static void on_save(Clay_ElementId id, Clay_PointerData data, void *ud) {
@@ -56,7 +56,7 @@ Button("Save", .backgroundColor = ...) {
 #define CC_Hovered(id) CC_PointerOver(CC_SID(CC__Str(id)))
 ```
 
-Thin wrapper around `Clay_PointerOver` with a runtime string-id constructor. The `id` argument is any `const char *` — string literal, stack buffer, or pointer into another string. `CC__Str` interns it via `CC_StrIntern` and `CC_SID` hashes the interned `CC_String` into a `Clay_ElementId`.
+`CC_Hovered` wraps `Clay_PointerOver`. Pass any `const char *`, including a literal, stack buffer, or pointer into another string. `CC__Str` interns it with `CC_StrIntern`, then `CC_SID` hashes it into a `Clay_ElementId`.
 
 ```c
 Box("Ping",
@@ -67,7 +67,7 @@ Box("Ping",
     .cornerRadius    = RadiusAll(6)) { }
 ```
 
-The id passed to `CC_Hovered` / `CC_Clicked` must match the id used on the element you want to query — same `const char *` contents hash to the same `Clay_ElementId`. For per-iteration ids inside a loop, format them into a buffer with `snprintf` and pass that, or use `CC_IDI("row", i)` + raw `Clay_PointerOver` directly if you want the index-offset hash variant.
+Use the same string content for the element and its hover or click query. For loop-generated ids, format a buffer with `snprintf`. To use indexed hashing directly, combine `CC_IDI("row", i)` with `Clay_PointerOver`.
 
 ## `CC_Clicked`
 
@@ -76,13 +76,13 @@ The id passed to `CC_Hovered` / `CC_Clicked` must match the id used on the eleme
     (CC__MousePressedThisFrame() && CC_Hovered(id_literal))
 ```
 
-Returns `true` on the single frame the user clicks (left mouse button transitions from up → down) while hovering the element. Short-circuits on the mouse-state check first, so the Clay hash is only computed on frames where there was actually a press.
+Returns `true` on the frame the left mouse button changes from up to down while the pointer is over the element. It checks the mouse state first and computes the Clay hash only on a press frame.
 
 ```c
 if (CC_Clicked("Delete")) confirm_delete();
 ```
 
-`CC__MousePressedThisFrame()` is backed by `IsMouseButtonPressed(MOUSE_BUTTON_LEFT)` in the raylib backend and is a hard `false` in [headless mode](Headless-Mode), so `CC_Clicked` is always false in tests — use `Clay_SetPointerState()` directly if you need to simulate clicks.
+`CC__MousePressedThisFrame()` calls `IsMouseButtonPressed(MOUSE_BUTTON_LEFT)` with raylib and returns `false` in [headless mode](Headless-Mode). For simulated input, see [Pointer input in tests](Headless-Mode#pointer-input-in-tests).
 
 ## `Button`
 
@@ -91,7 +91,7 @@ if (CC_Clicked("Delete")) confirm_delete();
     CC_BUTTON_IMPL_(CC_SCOPE_NAME_(__COUNTER__), CC__Str(id_literal), __VA_ARGS__)
 ```
 
-Button opens a `CC_LEFT_TO_RIGHT` element through `CC_OpenButton`. It has the same scoped-block shape as `Row` and the same full `Clay_ElementDeclaration` field access, plus one default behavior: pointer feedback on the background color.
+`Button` opens a `CC_LEFT_TO_RIGHT` element through `CC_OpenButton`. It accepts the same `Clay_ElementDeclaration` fields as `Row` and lowers background alpha in response to pointer input.
 
 | Pointer state | Background alpha |
 | --- | --- |
@@ -101,13 +101,13 @@ Button opens a `CC_LEFT_TO_RIGHT` element through `CC_OpenButton`. It has the sa
 
 Only the alpha channel changes, so the button blends toward whatever is drawn behind it. Text, border and layout are untouched.
 
-**Tuning.** Both factors are `#ifndef`-guarded macros. Define them before including `ccompose.h`, or pass `-DCC_BUTTON_HOVER_ALPHA=0.9f` to the compiler. The values are compile-time and apply to every button.
+To change the alpha factors for all buttons, define `CC_BUTTON_HOVER_ALPHA` and `CC_BUTTON_PRESS_ALPHA` before including `ccompose.h`, or pass a compiler definition such as `-DCC_BUTTON_HOVER_ALPHA=0.9f`.
 
-**Opting out.** Use `Row("id", ...)` with the same arguments. `Row` injects nothing, and `CC_Hovered` / `CC_Clicked` work on any element id.
+To handle colors yourself, use `Row("id", ...)`. `CC_Hovered` and `CC_Clicked` work with any element id.
 
-**Transparent buttons.** A background with alpha 0 has nothing to scale, so a ghost button needs its own swap: `.backgroundColor = CC_Hovered("Ghost") ? COLOR_HOVER : COLOR_TRANSPARENT`.
+An alpha-zero background stays transparent when multiplied. For hover feedback, choose a color explicitly: `.backgroundColor = CC_Hovered("Ghost") ? COLOR_HOVER : COLOR_TRANSPARENT`.
 
-**Give it a non-empty id.** An empty-id Button (`Button("", ...)`) still shows the feedback, but `CC_Hovered("")` and `CC_Clicked("")` have nothing to target.
+Give buttons a non-empty id to query them. `Button("", ...)` still shows background feedback, but `CC_Hovered("")` and `CC_Clicked("")` cannot target it.
 
 ### Anatomy
 
@@ -133,7 +133,7 @@ Button("SaveBtn",
 
 ### Sidebar navigation
 
-Every entry is a `Button` whose idle background is fully transparent; on hover it fades in a darker surface, and a click rebinds the current page.
+Each entry uses a transparent `Button` that gains a darker background on hover. A click selects the current page.
 
 ```c
 static const char *current_page = "Home";
@@ -209,14 +209,14 @@ Button("Toggle",
 
 ## Gotchas
 
-- **Pointer state lags by one frame.** The first frame a new element is visible, `CC_Hovered` / `CC_Clicked` will return `false` even if the mouse is over it — because Clay compares against the *previous* frame's layout. Usually invisible at 60+ FPS.
-- **Ids hash by content, not pointer.** `Button("Save")` and `Button("Save")` in two different source locations refer to the same element. Passing a `char buf[]` that contains `"Save"` also matches. Make ids unique per element you want to address.
-- **`CC_Clicked` is edge-triggered.** It only returns `true` for one frame per click. Store the result if you need to react in multiple places:
+- Clay queries the previous frame's layout. On a new element's first frame, hover and click queries return `false`.
+- Ids hash by content. Calls in different source locations with the same id string target the same element. Give each element a unique id.
+- `CC_Clicked` returns `true` for one frame per press. Store the result to use it in several places:
 
   ```c
   bool save_clicked = CC_Clicked("Save");
   if (save_clicked) save_file();
   if (save_clicked) show_toast();
   ```
-- **A press that starts outside a button counts.** Holding the mouse down elsewhere and dragging onto a button shows the pressed alpha, because Clay does not record where a press started.
-- **No double-click / right-click built in.** Use raylib's `IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)` and the relevant Clay APIs directly.
+- Holding the mouse button outside an element and dragging over it shows pressed alpha. Clay does not record where the press began.
+- For double-click or right-click handling, use raylib input functions and Clay pointer queries directly.

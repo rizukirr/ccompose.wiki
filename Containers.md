@@ -1,6 +1,6 @@
 # Containers
 
-Containers are the scoped-block building primitive of ccompose. This page covers `Column`, `Row`, `Box`, and the generic `Element` — all four expand to a single-iteration `for` loop that opens a Clay element, runs your block as its children, and closes the element on exit.
+`Column`, `Row`, `Box`, and `Element` open a Clay element and declare children inside a C block. Each macro uses a single-iteration `for` loop, with the close call in the loop step.
 
 ## The shape
 
@@ -11,10 +11,11 @@ Box(   "id", .field = value, ...) { children }
 Element(direction, "id", .field = value, ...) { children }
 ```
 
-- **First argument**: an ID — any `const char *` (string literal, stack buffer, `snprintf`'d string). The pointer is interned via `CC_StrIntern` and hashed into a Clay element id. Pass `""` for anonymous elements — Clay still generates an internal ID for layout bookkeeping, but you can't target `""` from `Clay_OnHover`, `Clay_PointerOver`, scroll-offset persistence, or floating `.parentId` anchoring.
-- **Remaining arguments**: designated initializers on Clay's own `Clay_ElementDeclaration` struct. **Every Clay field is available** — ccompose doesn't wrap or rename anything.
+The first argument is an id of type `const char *`. `CC_StrIntern` copies it into stable storage before Clay hashes it. Pass `""` for an anonymous element. Clay generates an internal id for layout bookkeeping, but `""` cannot target hover, click, scroll persistence, or floating `.parentId` anchoring.
 
-Ids hash by content, not by pointer identity — two source sites passing the same `const char *` contents address the same element. Inside loops, format unique ids per iteration with `snprintf` (or fall back to `CC_IDI("row", i)` + raw `CLAY({ ... })` if you want index-offset hashing for free).
+The remaining arguments are designated initializers on `Clay_ElementDeclaration`. Every Clay field is available.
+
+Ids hash by content. Two calls with the same string refer to the same element. Inside loops, generate a unique id per iteration with `snprintf`, or use `CC_IDI("row", i)` with raw `CLAY({ ... })` blocks for indexed hashing.
 
 ## Column
 
@@ -106,7 +107,7 @@ Box("Badge",
 }
 ```
 
-For image content, use the dedicated [`Image`](Images) leaf macro instead of stuffing `.image` into a Box.
+For image content, use the [`Image`](Images) leaf macro.
 
 ### Overlays
 
@@ -129,14 +130,16 @@ Box("Card",
 
 Clay has no z-stack layout mode, so `Box` builds one. The first child stays in normal flow. Every later child is wrapped in a floating layer the size of the box that repeats the box's padding and alignment.
 
-- **A `Fit()` box takes its size from its first child.** Put the largest layer first, or give the box an explicit size.
-- **Layers let the pointer through.** A `Button` under a later layer still gets its hover and click.
-- **A child that sets its own `.floating` is left alone.** Use that for a custom attach point, offset or `zIndex`. See [Floating](Floating).
-- **`.layout.childGap` has no effect**, since the children do not flow.
+- A `Fit()` box takes its size from its first child. Put the largest layer first, or give the box an explicit size.
+- Layers pass pointer input through, so a `Button` under a later layer still receives hover and click input.
+- A child with its own `.floating` configuration keeps its attach point, offset, and `zIndex`. See [Floating](Floating).
+- `.layout.childGap` has no effect because the children do not flow.
 
-## Element — the generic form
+<a id="element--the-generic-form"></a>
 
-`Element(direction, "id", ...)` is what `Column` and `Row` are built on. Reach for it when you need to pick the layout direction at runtime:
+## Element: the generic form
+
+`Element(direction, "id", ...)` underlies `Column` and `Row`. Use it to choose the layout direction at runtime:
 
 ```c
 Element(orientation == VERTICAL ? CC_TOP_TO_BOTTOM : CC_LEFT_TO_RIGHT,
@@ -148,13 +151,13 @@ Element(orientation == VERTICAL ? CC_TOP_TO_BOTTOM : CC_LEFT_TO_RIGHT,
 
 ## Available declaration fields
 
-Every field on `Clay_ElementDeclaration` is available via designated initializers. See [Layout](Layout), [Styling](Styling), [Scroll & Clip](Scroll), and [Floating](Floating) for the details of each sub-struct.
+Every field on `Clay_ElementDeclaration` is available via designated initializers. See [Layout](Layout), [Styling](Styling), [Scroll and clip](Scroll), and [Floating](Floating) for the details of each sub-struct.
 
-- `.layout` — sizing, padding, gap, alignment, direction *(direction is overwritten by `Column`/`Row`/`Box` to guarantee the shape)*
+- `.layout`: sizing, padding, gap, alignment, direction *(direction is overwritten by `Column`/`Row`/`Box` to guarantee the shape)*
 - `.backgroundColor`, `.overlayColor`, `.cornerRadius`
 - `.image` *(use the [`Image`](Images) leaf macro instead of writing `.image` on a container)*, `.custom`
 - `.floating`, `.clip`, `.aspectRatio`, `.border`
-- `.userData` — arbitrary `void*` forwarded to every render command generated by this element
+- `.userData`: arbitrary `void*` forwarded to every render command generated by this element
 
 ## Nesting and shadowing
 
@@ -182,16 +185,15 @@ The container macros expand to a `for` loop with a single iteration:
 for (CC_Scope s = CC_OpenElement(...); s.active; CC_CloseScope(&s)) { /* body */ }
 ```
 
-This has two consequences you need to be aware of:
+Follow these control-flow rules:
 
 ### 1. `break` leaves a dangling open element
 
-A plain `break` exits the loop **without** running the close step, which leaves an unbalanced open element in Clay's internal stack. Clay will report `CLAY_ERROR_TYPE_UNBALANCED_OPEN_CLOSE` at end-of-layout.
+A plain `break` exits the loop without running the close step, which leaves an unbalanced open element in Clay's internal stack. Clay will report `CLAY_ERROR_TYPE_UNBALANCED_OPEN_CLOSE` at end-of-layout.
 
-**If you need early exit:**
+To leave the block early:
 
-- Use `continue` — it runs the loop's step clause, closing the element cleanly.
-- Wrap the block in a helper function and `return` from there — the scope variable is destroyed when the function returns, which closes the element via the for-loop step.
+Use `continue` to run the loop's close step. `break`, `return`, and `goto` out of the block skip that step. In a helper function, let the container block finish before returning.
 
 ```c
 // Bad: leaves Column open
@@ -223,16 +225,16 @@ if (show_sidebar) {
 
 ## ID guidance
 
-Use **stable, non-empty** IDs for elements that need any of:
+Use stable, non-empty ids for elements that need:
 
 - hover / click detection via `CC_Hovered` / `CC_Clicked` / `Clay_PointerOver` / `Clay_OnHover`
 - scroll-offset persistence across frames
 - floating `.parentId` anchoring
 - sticky layout identity across frames (so layout transitions animate correctly, if you do that)
 
-Use `""` for throwaway containers where none of those apply. Clay still hashes an internal ID for layout bookkeeping — the visual result is identical either way.
+Use `""` for containers that need only layout. Clay generates an internal id and produces the same visual result.
 
-For runtime-generated IDs (e.g. list rows with per-item indices), format the id with `snprintf` and pass it like any other string — the ccompose macros accept any `const char *`:
+For runtime ids, format a string with `snprintf` and pass it to the macro:
 
 ```c
 for (int i = 0; i < count; ++i) {
@@ -242,6 +244,6 @@ for (int i = 0; i < count; ++i) {
 }
 ```
 
-If you'd rather hash by `(label, index)` without formatting, fall back to `CC_IDI("row", i)` + raw `CLAY({ ... })` blocks.
+To hash a `(label, index)` pair, use `CC_IDI("row", i)` with raw `CLAY({ ... })` blocks.
 
-For pure layout filler (gaps, separators) that doesn't need hover, click, or scroll identity, prefer the anonymous leaf macros — see [Spacer & Divider](Spacer-and-Divider). They avoid the duplicate-ID error you'll hit if you reuse a literal like `"Spacer"` across components.
+For gaps and separators, use the anonymous leaf macros in [Spacer and divider](Spacer-and-Divider). Reusing a named id such as `"Spacer"` across components causes a duplicate-id error.

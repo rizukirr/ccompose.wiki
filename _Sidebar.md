@@ -1,30 +1,33 @@
 ## ccompose
 
-**[Home](Home)**
+[Home](Home)
 
 ### Getting started
-- [Getting Started](Getting-Started)
+
+- [Getting started](Getting-Started)
 - [Building](Building)
 - [Web (WASM)](Web)
 - [Lifecycle](Lifecycle)
 - [Architecture](Architecture)
 
 ### Building UI
+
 - [Containers](Containers)
 - [Text](Text)
 - [Images](Images)
 - [Layout](Layout)
-- [Spacer & Divider](Spacer-and-Divider)
+- [Spacer and divider](Spacer-and-Divider)
 - [Progress](Progress)
 - [Styling](Styling)
 - [Interaction](Interaction)
 - [Floating](Floating)
-- [Scroll & Clip](Scroll)
-- [Custom Drawing](Custom-Drawing)
+- [Scroll and clip](Scroll)
+- [Custom drawing](Custom-Drawing)
 - [Transitions](Transitions)
 
 ### Reference
-- [API Reference](API-Reference)
-- [Raylib Integration](Raylib-Integration)
-- [Headless Mode](Headless-Mode)
+
+- [API reference](API-Reference)
+- [raylib integration](Raylib-Integration)
+- [Headless mode](Headless-Mode)
 - [Troubleshooting](Troubleshooting)

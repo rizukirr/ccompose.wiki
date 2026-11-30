@@ -1,10 +1,10 @@
 # Architecture
 
-This page explains how ccompose fits together internally — what's doing what, where allocations happen, and how the macro expansion works. You don't need any of this to *use* ccompose; it's here for debugging and contributors.
+ccompose combines Clay's layout engine, a C macro layer, and an optional raylib backend. The sections below describe the internals for debugging and contributing.
 
 ## Layers
 
-Three layers, all statically linked into a single `ccompose` library target:
+The `ccompose` library statically links three layers:
 
 ```
 ┌──────────────────────────────────────────┐
@@ -24,25 +24,26 @@ Three layers, all statically linked into a single `ccompose` library target:
 
 ### Clay
 
-The actual layout engine. Vendored at `include/clay.h` (with a mirror at `external/clay/` used for the FetchContent-shaped vendor drop). Clay owns all per-frame layout state in its own arena — ccompose adds **no additional allocation** after `CC_Init()`.
+Clay is vendored at `include/clay.h`, with a mirror at `external/clay/` for the FetchContent vendor layout. Clay owns the per-frame layout state in its arena. ccompose adds no allocations after `CC_Init()`.
 
 Treat `include/clay.h` and `external/clay/` as read-only vendor code. Upgrades should be atomic and documented.
 
 ### ccompose core
 
-A thin macro + function layer that wraps Clay's element-open/configure/close API in a scoped-block DSL. The entire public surface lives in one header (`include/ccompose.h`) and one implementation file (`src/ccompose.c`).
+The core wraps Clay's element-open, configure, and close calls in C block macros. The public API lives in `include/ccompose.h`, with its implementation in `src/ccompose.c`.
 
 ### raylib backend
 
-Window, input, and rendering glue. Lives at `renderer/raylib/` and includes the upstream raylib renderer from Clay's source tree. The header `renderer/raylib/raylib.h` is exposed **publicly** through the `ccompose` CMake target, so any app that `#include "ccompose.h"` also pulls in raylib's full API — you can mix raylib types (`Vector2`, `Font`, `FLAG_*`) with ccompose macros in the same file.
+The backend handles windows, input, and rendering in `renderer/raylib/`, using the raylib renderer from Clay's source tree. The `ccompose` CMake target exposes `renderer/raylib/raylib.h` publicly. Including `ccompose.h` gives your app access to raylib types and flags such as `Vector2`, `Font`, and `FLAG_*`.
 
 When you build with `-DCCOMPOSE_BACKEND_RAYLIB=OFF`:
-- The raylib headers are **not** added to the public include path.
+
+- The raylib headers are not added to the public include path.
 - `CCOMPOSE_NO_BACKEND` is defined on the library target (propagates to consumers).
 - The whole raylib block in `src/ccompose.c` is `#ifdef`'d out.
 - raylib is not linked.
 
-See [Headless Mode](Headless-Mode) for the runtime implications.
+See [Headless mode](Headless-Mode) for the runtime implications.
 
 ## How the container macros expand
 
@@ -74,13 +75,13 @@ for (CC_Scope cc_scope_42_ = CC_OpenElement(
 }
 ```
 
-Three things to notice:
+The expansion has three parts:
 
-1. **Single-iteration `for` loop.** This is the scoped-block trick. The init clause runs `CC_OpenElement` (which calls `Clay__OpenElement` + `Clay__ConfigureOpenElement` internally), `.active` keeps the loop body executing exactly once, and the step clause runs `CC_CloseScope` (which calls `Clay__CloseElement`) before the loop exits. This is why `break` inside the body is dangerous — it skips the step clause. See [Containers → Control-flow caveats](Containers#control-flow-caveats).
+1. `CC_OpenElement` calls `Clay__OpenElement` and `Clay__ConfigureOpenElement`. The scope's `.active` field permits one iteration. The loop step calls `CC_CloseScope`, which calls `Clay__CloseElement`. A `break` skips that step and leaves the element open. See [Containers: control-flow caveats](Containers#control-flow-caveats).
 
-2. **Runtime id interning.** The id passes through `CC__Str` → `CC_StrIntern`, which copies the bytes into a process-lifetime pool and returns a `CC_String` with a stable pointer. Ids therefore hash by *content*, not by source-pointer identity — any `const char *` works (literal, stack buffer, `snprintf`'d string). There is no compile-time string-literal enforcement.
+2. `CC__Str` passes the id to `CC_StrIntern`, which copies its bytes into a process-lifetime pool and returns a `CC_String` with a stable pointer. Ids hash by content, so any `const char *` works, including a literal or a buffer filled by `snprintf`.
 
-3. **`__COUNTER__` scope names.** The scope variable is named with `__COUNTER__` (here `cc_scope_42_`), so nested blocks each get a unique name and don't trigger `-Wshadow` at arbitrary depth.
+3. `__COUNTER__` gives each scope variable a unique name, such as `cc_scope_42_`, so nested blocks do not trigger `-Wshadow`.
 
 ## Frame loop
 
@@ -104,7 +105,7 @@ CC_End()
        └─ EndDrawing
 ```
 
-No state survives between `CC_Begin` and `CC_End` other than what Clay itself stores in its arena. Your UI-building code is pure with respect to Clay — it describes the layout fresh every frame.
+Your code describes the layout again each frame. Clay retains the layout state it needs in its arena.
 
 ## Memory model
 
@@ -119,7 +120,7 @@ Clay_Initialize(arena, cc__viewport, /* error handler */);
 
 This arena holds Clay's per-frame element pool, text measurement cache, and internal bookkeeping. It's freed in `CC_Shutdown` (also via `atexit`).
 
-If you blow out Clay's capacity — too many elements, too much text — you'll see one of:
+If the layout exceeds Clay's element or text capacity, Clay reports one of these errors:
 
 - `CLAY_ERROR_TYPE_ELEMENTS_CAPACITY_EXCEEDED`
 - `CLAY_ERROR_TYPE_TEXT_MEASUREMENT_CAPACITY_EXCEEDED`
@@ -132,15 +133,15 @@ Clay_SetMaxElementCount(16384);
 Clay_SetMaxMeasureTextCacheWordCount(32768);
 ```
 
-These take effect on the **next** arena reset — i.e. the next `CC_Begin` — not the current frame.
+The limits take effect at the next arena reset, on the next `CC_Begin`.
 
 ## Font management
 
-Up to `CC_MAX_FONTS` (16) custom slots plus slot 0 (the raylib default font). Fonts are loaded with `CC_LoadFont` **after** `CC_Init` so raylib has an active GL context. The font array is walked by `Clay_Raylib_Render` to resolve `fontId` → `Font`.
+The font table uses `CC_MAX_FONTS` (16) slots, with raylib's default font in slot 0. Call `CC_LoadFont` after `CC_Init` so raylib has an active GL context. `Clay_Raylib_Render` resolves each `fontId` through the font array.
 
-Loading and global selection are separate. `CC_InitFont(fontId, base_size)` takes an id `CC_LoadFont` already handed out and stores it as the "global" slot id that `Text` uses when `.fontId` is zero, plus a global default text size that `Text` uses when `.fontSize` is zero. One `CC_InitFont` call at startup lets the rest of your code omit both fields entirely. Because it touches no GPU state, it is one shared implementation across both backends — only the `fontId` bounds check is backend-specific.
+Load a font with `CC_LoadFont`, then select it with `CC_InitFont(fontId, base_size)`. `Text` uses that id when `.fontId` is zero and that size when `.fontSize` is zero. `CC_InitFont` uses the same implementation in both backends, with a backend-specific bounds check.
 
-A parallel `CC_SetGlobalFontColor` / `CC_GetGlobalFontColor` pair stores a default text color (initialized to `ColorHex(0xFFFFFF)`) that `Text` falls back to when `.textColor` is omitted. All three globals (font id, text size, text color) are plain file-scope statics in `src/ccompose.c` — no Clay state, no per-frame cost.
+`CC_SetGlobalFontColor` and `CC_GetGlobalFontColor` manage the default text color, initially `ColorHex(0xFFFFFF)`. `Text` uses it when `.textColor` is omitted. The font id, size, and color live in file-scope statics in `src/ccompose.c` and have no per-frame allocation cost.
 
 ## Build targets
 
@@ -151,22 +152,22 @@ From `CMakeLists.txt`:
 | `ccompose` | Main static library (with or without raylib backend depending on `CCOMPOSE_BACKEND_RAYLIB`). |
 | `ccompose::ccompose` | Alias of `ccompose` for subdirectory consumers. |
 | `ccompose_demo` | Example binary, only built when `CCOMPOSE_BUILD_EXAMPLES` and the raylib backend are both on. |
-| `ccompose_headless` | **Separate** static library that always builds `src/ccompose.c` with `-DCCOMPOSE_NO_BACKEND`. Only used by the smoke test, so headless tests run regardless of the main target's backend config. |
+| `ccompose_headless` | Separate static library that always builds `src/ccompose.c` with `-DCCOMPOSE_NO_BACKEND`. Only used by the smoke test, so headless tests run regardless of the main target's backend config. |
 | `ccompose_smoke_test` | Registered with CTest, links against `ccompose_headless`. |
 
 The split between `ccompose` and `ccompose_headless` means:
 
-- Top-level builds can have the raylib backend on **and** still run headless tests.
+- Top-level builds can have the raylib backend on and still run headless tests.
 - Tests never accidentally link against raylib.
 - Adding new tests requires linking them to `ccompose_headless`, not `ccompose`.
 
 ## Warning discipline
 
-Clay and the raylib renderer each emit their own warnings. Both TUs are built with `-w` to keep third-party noise out of ccompose's output — downstream targets can enable their own warning flags without being flooded. This is why you won't see any pedantic warnings from `src/ccompose.c` in normal builds.
+The Clay and raylib renderer translation units build with `-w` to suppress vendor warnings. Downstream targets can enable their own warning flags. This also suppresses pedantic warnings from `src/ccompose.c` in normal builds.
 
 ## Low-level escape hatches
 
-The wrapper macros (`Column`, `Row`, `Box`, `Element`, `Button`, `Text`, `CC_Hovered`, `CC_Clicked`) are the recommended API. The pieces they're built on are also public, in case you need them — for example, when writing your own scoped-block macro, integrating with raw Clay calls, or building elements with runtime ids that don't go through the macro layer.
+Use `Column`, `Row`, `Box`, `Element`, `Button`, `Text`, `CC_Hovered`, and `CC_Clicked` for app code. Their underlying functions and aliases are also available for custom block macros, raw Clay integration, and runtime ids.
 
 | Symbol | Role |
 | --- | --- |
@@ -176,14 +177,16 @@ The wrapper macros (`Column`, `Row`, `Box`, `Element`, `Button`, `Text`, `CC_Hov
 | `CC_PointerOver` | Alias for `Clay_PointerOver`. `CC_Hovered("id")` expands to `CC_PointerOver(CC_SID(CC__Str("id")))`. |
 | `CC_OpenElement(CC_String id, CC_LayoutDirection direction, CC_ElementDeclaration decl)` | Open a Clay element and push it onto the stack. Returns a `CC_Scope` whose `.active` field is `1` for the body iteration. |
 | `CC_CloseScope(CC_Scope *)` | Closes the open element via `Clay__CloseElement` and flips `.active` to `0` so the for-loop terminates. |
-| `CC_IDI(label, index)` macro | Index-offset element id — hash a `(label, index)` pair into a `CC_ElementId`. Useful for list rows / grid cells. Alias for `CLAY_IDI`. |
+| `CC_IDI(label, index)` macro | Index-offset element id: hash a `(label, index)` pair into a `CC_ElementId`. Useful for list rows / grid cells. Alias for `CLAY_IDI`. |
 
-Most app code never touches these directly. They're documented so contributors and adventurous users can build on top of the same primitives the macros use.
+These primitives let custom macros use the same operations as the built-in macros.
 
-## Why the `CC_*` / `cc__*` split
+<a id="why-the-cc_--cc__-split"></a>
 
-- **`CC_*`** — public API. Functions, types, and macros intended for app code.
-- **`cc__*`** — internal statics and file-local state. `cc__arena_memory`, `cc__backend_init`, `cc__fonts`, etc.
-- **`CC__*`** (double underscore) — "internal but header-visible". Used for hooks that must be reachable from macros in the header but shouldn't be called directly. `CC__MousePressedThisFrame`, `CC__TextStyleWithGlobalFont`.
+## Symbol prefixes
 
-If you're writing app code, stick to `CC_*`. If you see `CC__` or `cc__`, that's ccompose-internal plumbing.
+- `CC_*` names are public functions, types, and macros for app code.
+- `cc__*` names are file-local helpers and state, such as `cc__arena_memory`, `cc__backend_init`, and `cc__fonts`.
+- `CC__*` names support header macros. Treat hooks such as `CC__MousePressedThisFrame` and `CC__TextStyleWithGlobalFont` as internal.
+
+Use `CC_*` in app code. Treat `CC__*` and `cc__*` as internal.

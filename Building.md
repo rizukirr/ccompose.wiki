@@ -1,6 +1,6 @@
 # Building
 
-Every way to configure and build ccompose: per platform, cross-compiled, headless, and as a dependency of your own project. For the browser, see [Web (WASM)](Web). For build errors, see [Troubleshooting](Troubleshooting#build-system-quirks).
+Build ccompose on Linux, macOS, or Windows, or add it as a dependency of your project. For browser builds, see [Web (WASM)](Web). For build errors, see [Troubleshooting](Troubleshooting#build-system-quirks).
 
 ## Requirements
 
@@ -51,7 +51,7 @@ cmake --build build
 
 ## Windows
 
-The smoothest path is raylib from [vcpkg](https://vcpkg.io):
+To use raylib from [vcpkg](https://vcpkg.io):
 
 ```bat
 vcpkg install raylib:x64-windows
@@ -84,14 +84,14 @@ The resulting `.exe` files run under Wine for smoke testing.
 
 ## Headless build
 
-Skips raylib entirely. Use it for CI, unit tests, or any machine without a display:
+Disable raylib for CI, unit tests, or machines without a display:
 
 ```bash
 cmake -S . -B build -DCCOMPOSE_BACKEND_RAYLIB=OFF
 cmake --build build
 ```
 
-This defines `CCOMPOSE_NO_BACKEND` for consumers of the target and doesn't build the demo. Raylib-typed APIs (`CC_LoadImage`, `Image`, `Texture2D`, `Font`) are not declared in this mode. See [Headless Mode](Headless-Mode) for what changes at runtime.
+This defines `CCOMPOSE_NO_BACKEND` for consumers of the target and doesn't build the demo. Raylib-typed APIs (`CC_LoadImage`, `Image`, `Texture2D`, `Font`) are not declared in this mode. See [Headless mode](Headless-Mode) for what changes at runtime.
 
 ## Running the demo and tests
 
@@ -135,7 +135,7 @@ Linking the target brings in the include paths, raylib (when the backend is on) 
 
 ## Formatting your own code
 
-The container macros read best when clang-format puts each designated initializer on its own line. This `.clang-format` works well for ccompose code:
+To put each designated initializer on its own line, use this `.clang-format` configuration:
 
 ```yaml
 BasedOnStyle: InheritParentConfig

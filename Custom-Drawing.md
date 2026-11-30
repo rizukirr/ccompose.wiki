@@ -1,6 +1,6 @@
-# Custom Drawing
+# Custom drawing
 
-Clay lays out rectangles; it never paints anything. For the common cases (filled rect, text, image) the raylib backend emits standard render commands automatically. When you need **anything else** — a gradient, a chart, a vector path, a 3D viewport, a particle system — you hook in a callback via `Draw` / `DrawRow` / `DrawColumn`.
+Use `Draw`, `DrawRow`, or `DrawColumn` to paint custom content inside a rectangle positioned by Clay. Your callback can draw gradients, charts, vector paths, or other content through raylib.
 
 ## The shape
 
@@ -12,10 +12,10 @@ Draw("canvas", paint, &state,
      .cornerRadius = RadiusAll(8));
 ```
 
-- `"canvas"` — the usual string-literal id (for hover / click / scroll identity).
-- `paint` — your callback. Fires once per frame, inline at this element's position in the render command stream.
-- `&state` — an opaque `void *` handed back to `paint`. May be `NULL`.
-- `.layout / .cornerRadius / ...` — the normal `Clay_ElementDeclaration` fields. `.custom` is **reserved** — see gotchas below.
+- `"canvas"` is the element id used for hover, click, and scroll identity.
+- `paint` is your callback. It runs once per frame at this element's position in the render command stream.
+- `&state` is a `void *` passed to `paint`. It may be `NULL`.
+- The remaining arguments are `Clay_ElementDeclaration` fields. ccompose reserves `.custom` for the callback.
 
 Three flavours differ only in child layout direction:
 
@@ -49,31 +49,31 @@ Draw("progress", paint_progress, &progress,
      .cornerRadius = RadiusAll(3));
 ```
 
-The callback fires **in-line with Clay's render command stream**, so:
+Clay emits the callback in its render command stream:
 
 - Children declared inside the `Draw` block stack on top of what you painted.
 - Siblings rendered after still paint on top of both.
-- The `.backgroundColor` you set on the Draw element is drawn **before** your callback runs.
+- The `.backgroundColor` you set on the Draw element is drawn before your callback runs.
 
 ## Leaf vs block form
 
 ```c
-// Leaf — no children, callback draws everything:
+// Leaf: no children, callback draws everything:
 Draw("canvas", paint_fn, &state,
      .layout = {.sizing = {Grow(), Fixed(200)}},
      .cornerRadius = RadiusAll(8));
 
-// Block — callback draws first, children layered on top:
+// Block: callback draws first, children layered on top:
 Draw("canvas", paint_fn, &state, .layout = {...}) {
     Text("Overlay", .fontSize = 20, ...);
 }
 ```
 
-Both compile to the same scoped-block `for` loop that the other container macros use — so everything in [Containers → Control-flow caveats](Containers#control-flow-caveats) applies (`break` is unsafe, wrap in braces inside `if` / `while`).
+Both forms use the container macros' single-iteration `for` loop. Follow the [container control-flow rules](Containers#control-flow-caveats): avoid `break` and use braces around conditional container blocks.
 
 ## Passing state
 
-`user` is typically a struct of per-draw state (colors, counters, animation phase, pointers to textures you don't want to hardcode). It must stay valid until **the end of** `CC_End()` — the callback runs during `Clay_EndLayout`, long after the macro itself returned.
+Use `user` to pass colors, animation state, texture pointers, or other data to the callback. Keep that data valid through `CC_End()`, when `Clay_EndLayout` invokes the callback.
 
 ```c
 typedef struct Chart {
@@ -92,14 +92,14 @@ Draw("chart", paint_chart, &c,
      .layout = { .sizing = { Grow(), Fixed(120) } });
 ```
 
-Stack-allocating on the caller's frame is fine — `CC_End()` runs before that frame unwinds.
+A local variable in the frame function remains valid if that function calls `CC_End()` before returning.
 
 ## `.custom` is reserved
 
-`.custom` is assigned **last** inside the `Draw` macro, so a user-supplied `.custom = {...}` field is silently overwritten. That slot is owned by ccompose to carry the draw callback to the renderer.
+The `Draw` macro assigns `.custom` last, overwriting any `.custom = {...}` argument. ccompose uses that field to carry the callback to the renderer.
 
 ```c
-// ❌ will not reach your callback, because the macro stomps .custom afterwards
+// The macro overwrites this .custom payload.
 Draw("canvas", paint, NULL,
      .custom = { .customData = my_thing },
      .layout = { ... });
@@ -107,23 +107,23 @@ Draw("canvas", paint, NULL,
 
 The same goes for `.custom = Shadow(...)`: on a `Draw` element it is dropped. Put the shadow on a parent element that wraps the drawn one. See [Styling](Styling#shadow).
 
-If you really need your own `.custom` payload for something unrelated, use `Element` / `Column` / `Row` / `Box` directly and call `CC_AcquireDrawSlot` yourself — see the escape hatch below.
+For direct control of `.custom`, use `Element`, `Column`, `Row`, or `Box` with `CC_AcquireDrawSlot`, as shown below.
 
 ## Slot pool
 
-The draw-slot storage is a fixed-size per-frame pool (default `CC_DRAW_POOL_SIZE = 128` entries) that resets at every `CC_Begin()`. No heap allocation. If the pool is exhausted:
+Draw slots come from a per-frame pool of `CC_DRAW_POOL_SIZE` entries, 128 by default. `CC_Begin()` resets the pool without heap allocation. When the pool is full:
 
 - `CC_AcquireDrawSlot` returns `NULL`.
-- `Draw` / `DrawRow` / `DrawColumn` still open a layout element, but `.custom.customData` ends up `NULL`, which the renderer treats as "no callback" — your element renders its normal decoration (background, border, corners) but the callback never fires.
-- No error is reported — check return values yourself if you're approaching the cap.
+- `Draw`, `DrawRow`, and `DrawColumn` still open a layout element. The renderer draws its background, border, and corners but skips the callback because `.custom.customData` is `NULL`.
+- ccompose reports no error. Check the return value when acquiring slots directly.
 
 Every [`CircularProgress`](Progress) ring takes one slot from this pool too, so rings and `Draw` elements count toward the same cap.
 
-128 callbacks per frame is enough for almost any UI. If you're hitting it you probably want to batch inside a single callback that iterates, or re-architect.
+If you need more than 128 slots per frame, batch related drawing into one callback.
 
 ## Escape hatch: attaching a callback to a non-Draw element
 
-The macros cover most cases. For runtime-direction elements or when you want `.custom` yourself, call `CC_AcquireDrawSlot` directly:
+For a runtime layout direction or direct control of `.custom`, acquire a slot explicitly:
 
 ```c
 Element(direction, "canvas",
@@ -137,13 +137,13 @@ The returned pointer is valid until the next `CC_Begin()`. Don't hold onto it ac
 
 ## Gotchas
 
-- **Headless mode**: `Draw` / `DrawRow` / `DrawColumn` compile under `-DCCOMPOSE_BACKEND_RAYLIB=OFF`, but the callback never fires (no renderer consumes the `.custom` slot). Acquiring a slot returns `NULL` in the headless build. Useful for exercising layout without dragging in raylib.
-- **Callback order**: within a frame, callbacks fire in the order Clay emits render commands — which is the order you declared the elements in your layout. Don't depend on a specific draw order across unrelated branches.
-- **No clipping**: your callback is free to draw outside `bb` — nothing enforces staying inside the element's rectangle. If you need overflow hidden, set `.clip` on the Draw element or on one of its ancestors. See [Scroll & Clip](Scroll).
-- **Vendored 3D demo**: the raylib renderer also handles Clay's CUSTOM channel for the vendored 3D-model demo. ccompose tags its slots with `_tag = -1` so the renderer can distinguish them; don't set `_tag` yourself.
+- In headless builds (`-DCCOMPOSE_BACKEND_RAYLIB=OFF`), the macros still declare layout elements, but callbacks never run and `CC_AcquireDrawSlot` returns `NULL`.
+- Callbacks follow Clay's render command order. Avoid relying on draw order across unrelated branches.
+- A callback can draw outside `bb`. Set `.clip` on the element or an ancestor to hide overflow. See [Scroll and clip](Scroll).
+- The renderer also supports Clay's vendored 3D-model demo. ccompose identifies its own slots with `_tag = -1`. Leave `_tag` to ccompose.
 
 ## See also
 
-- [Containers](Containers) — `Column` / `Row` / `Box` / `Element` for normal flow.
-- [Lifecycle](Lifecycle) — when `CC_Begin` / `CC_End` run and when the pool resets.
-- [Headless Mode](Headless-Mode) — compile-time backend switch.
+- [Containers](Containers): `Column` / `Row` / `Box` / `Element` for normal flow.
+- [Lifecycle](Lifecycle): when `CC_Begin` / `CC_End` run and when the pool resets.
+- [Headless mode](Headless-Mode): compile-time backend switch.

@@ -1,8 +1,8 @@
 # Floating
 
-Floating takes an element out of normal flow and positions it relative to a parent, a specific element, or the root. Use it for tooltips, modals, popups, dropdowns, menus, stacked overlays, and arbitrary custom positioning inside a `Column` / `Row` / `Box`.
+Use `.floating` to position an element relative to its parent, another element, or the window root. Floating elements sit outside normal flow, which makes them useful for tooltips, modals, menus, and overlays.
 
-Configured via `.floating = { ... }` — a `CC_FloatingElementConfig` (alias for `Clay_FloatingElementConfig`).
+Set `.floating = { ... }` with fields from `CC_FloatingElementConfig`, an alias for `Clay_FloatingElementConfig`.
 
 ## Basic tooltip
 
@@ -29,11 +29,11 @@ Box("Anchor",
 }
 ```
 
-The tooltip block only participates in layout while `CC_Hovered("Anchor")` is true — conditional element construction is fine because ccompose doesn't hold any state between frames.
+The tooltip participates in layout only while `CC_Hovered("Anchor")` is true. You can conditionally declare it each frame.
 
 ## Shorthands
 
-For the two most common patterns ccompose ships sugar macros:
+Use these macros to attach to the parent or root:
 
 | Macro | Equivalent |
 | --- | --- |
@@ -64,16 +64,16 @@ Use the literal `CC_FloatingElementConfig` whenever you need attach points, offs
 
 ### Attach modes
 
-Each Clay mode has a `CC_*` alias — the table shows both names:
+The attach modes have `CC_*` aliases:
 
 | `CC_*` mode | (alias for) | Effect |
 | --- | --- | --- |
-| `CC_ATTACH_TO_NONE` | `CLAY_ATTACH_TO_NONE` | Not floating — treated as a normal child. *(Default.)* |
+| `CC_ATTACH_TO_NONE` | `CLAY_ATTACH_TO_NONE` | Not floating: treated as a normal child. *(Default.)* |
 | `CC_ATTACH_TO_PARENT` | `CLAY_ATTACH_TO_PARENT` | Anchor to the element this block is nested inside. |
 | `CC_ATTACH_TO_ELEMENT_WITH_ID` | `CLAY_ATTACH_TO_ELEMENT_WITH_ID` | Anchor to the element whose id matches `.parentId`. Use `CLAY_ID("name").id` to produce the id. |
 | `CC_ATTACH_TO_ROOT` | `CLAY_ATTACH_TO_ROOT` | Anchor to the root element (the whole window). |
 
-**Floating is only active when `.attachTo != CC_ATTACH_TO_NONE`.** Omitting `.floating` entirely or leaving it zero-initialized keeps the element in normal flow.
+Floating is only active when `.attachTo != CC_ATTACH_TO_NONE`. Omitting `.floating` entirely or leaving it zero-initialized keeps the element in normal flow.
 
 ### Attach points
 
@@ -81,15 +81,15 @@ Each Clay mode has a `CC_*` alias — the table shows both names:
 
 | | Left | Center | Right |
 | --- | --- | --- | --- |
-| **Top**    | `CC_ATTACH_POINT_LEFT_TOP`    | `CC_ATTACH_POINT_CENTER_TOP`    | `CC_ATTACH_POINT_RIGHT_TOP` |
-| **Center** | `CC_ATTACH_POINT_LEFT_CENTER` | `CC_ATTACH_POINT_CENTER_CENTER` | `CC_ATTACH_POINT_RIGHT_CENTER` |
-| **Bottom** | `CC_ATTACH_POINT_LEFT_BOTTOM` | `CC_ATTACH_POINT_CENTER_BOTTOM` | `CC_ATTACH_POINT_RIGHT_BOTTOM` |
+| Top    | `CC_ATTACH_POINT_LEFT_TOP`    | `CC_ATTACH_POINT_CENTER_TOP`    | `CC_ATTACH_POINT_RIGHT_TOP` |
+| Center | `CC_ATTACH_POINT_LEFT_CENTER` | `CC_ATTACH_POINT_CENTER_CENTER` | `CC_ATTACH_POINT_RIGHT_CENTER` |
+| Bottom | `CC_ATTACH_POINT_LEFT_BOTTOM` | `CC_ATTACH_POINT_CENTER_BOTTOM` | `CC_ATTACH_POINT_RIGHT_BOTTOM` |
 
-Default is `LEFT_TOP` for both — the floating element's top-left corner sits on the parent's top-left corner, then `.offset` nudges from there.
+Both attach points default to `LEFT_TOP`. The floating element starts at the parent's top-left corner, then `.offset` shifts it.
 
 ## Custom positioning inside a Column / Row
 
-`Column` and `Row` lay children out along an axis with `.childGap`. To break out of that flow and place an element at an arbitrary spot — a badge in the corner of a card, a label pinned to the bottom-right of a row — use `.floating`. The floating element is removed from the normal layout pass, so siblings ignore it.
+Use `.floating` to place a badge, label, or other child at a specific position inside a `Column` or `Row`. Siblings ignore the floating child when calculating layout.
 
 ```c
 Column("Card",
@@ -134,7 +134,7 @@ Box("CursorHint",
 
 ## Modal overlay
 
-A modal is just a floating box attached to the root with a full-size background and a z-index above everything else:
+Attach a modal to the root with a full-size background and a z-index above the rest of the UI:
 
 ```c
 if (modal_open) {
@@ -201,23 +201,23 @@ if (user_menu_open) {
 }
 ```
 
-`.parentId` takes the hashed id as a uint — `CLAY_ID("name").id` (or `CC_IDI("name", i).id` for indexed ids).
+Set `.parentId` to a hashed integer id from `CLAY_ID("name").id` or `CC_IDI("name", i).id`.
 
 ## Z-index
 
-Stacking is purely numeric — higher values draw on top. There's no automatic z-grouping (like CSS stacking contexts), so pick ranges that make sense for your app:
+Higher z-index values draw on top. Clay has no automatic stacking groups, so reserve ranges for your app:
 
 | Range | Suggested use |
 | --- | --- |
-| `0` – `99` | Normal in-flow content |
-| `100` – `499` | Tooltips, small popovers |
-| `500` – `999` | Dropdowns, context menus |
-| `1000` – `1999` | Modals and their scrim |
+| `0` to `99` | Normal in-flow content |
+| `100` to `499` | Tooltips, small popovers |
+| `500` to `999` | Dropdowns, context menus |
+| `1000` to `1999` | Modals and their scrim |
 | `9999` | Debug overlays, dev HUD |
 
 ## Gotchas
 
-- **Floating elements don't contribute to parent sizing.** An anchor `Box("Anchor")` with `Fit()` sizing won't grow to fit its floating children — they live outside the layout pass.
-- **`.zIndex` only orders within siblings that also have `.floating` set.** A non-floating element and a floating one are ordered by tree position, not by `.zIndex`.
-- **`.parentId` takes a hashed id.** Use `CLAY_ID("name").id`, not the string "name".
-- **Pointer events hit the topmost floating element by default.** Use `.pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH` to let clicks pass through (e.g. for a purely visual scrim that shouldn't absorb clicks).
+- Floating children do not affect parent sizing. A `Fit()` anchor will not grow to contain them.
+- `.zIndex` orders floating siblings. Tree position determines the order between a floating element and a non-floating element.
+- `.parentId` takes a hashed id from `CLAY_ID("name").id`.
+- Pointer input hits the topmost floating element by default. Set `.pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH` for visual overlays that should let clicks through.

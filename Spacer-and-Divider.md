@@ -1,6 +1,8 @@
-# Spacer & Divider
+<a id="spacer--divider"></a>
 
-Five leaf macros for inserting flexible gaps and visual separators. Unlike containers, these take no ID and no child block — they're single-statement calls and are **safe to use in loops**.
+# Spacer and divider
+
+Use spacers for flexible gaps and dividers for separator lines. These five leaf macros take no id or child block and are safe to call in loops.
 
 ```c
 HSpacer();                                    // grows horizontal
@@ -12,9 +14,11 @@ VDivider();                                   // 1px vertical line
 VDivider(.thickness = 2, .color = Color(...)); // styled vertical line
 ```
 
-## Why leaves, not containers
+<a id="why-leaves-not-containers"></a>
 
-ccompose's `Column` / `Row` / `Box` macros take a string ID that has to be unique per frame if you want to target it from hover, click, scroll persistence, or floating anchoring (see [Containers → ID guidance](Containers#id-guidance)). A spacer or divider never needs any of that — it's pure layout filler.
+## Anonymous element ids
+
+Spacers and dividers use anonymous elements because they need only layout. Named container ids must be unique per frame. See [Container id guidance](Containers#id-guidance).
 
 If you reused the id `"Spacer"` across multiple components in the same frame, Clay would emit:
 
@@ -22,7 +26,7 @@ If you reused the id `"Spacer"` across multiple components in the same frame, Cl
 ccompose/clay error: An element with this ID was already previously declared during this layout.
 ```
 
-The leaf macros open an **anonymous** Clay element (`Clay__OpenElement()` without a hashed ID), so Clay synthesises a unique internal ID for every call. Loops just work:
+Each call opens an anonymous element with `Clay__OpenElement()`, and Clay generates a unique internal id. You can repeat calls inside loops:
 
 ```c
 for (int i = 0; i < rows; i++) {
@@ -33,7 +37,7 @@ for (int i = 0; i < rows; i++) {
 
 ## HSpacer / VSpacer
 
-`HSpacer()` has `.sizing = { Grow(), Fit() }`; `VSpacer()` has `.sizing = { Fit(), Grow() }`. Use `HSpacer` inside a `Row` and `VSpacer` inside a `Column` — the spacer eats the remaining main-axis space on the side you place it on.
+`HSpacer()` uses `.sizing = { Grow(), Fit() }`. `VSpacer()` uses `.sizing = { Fit(), Grow() }`. Put `HSpacer` in a `Row` or `VSpacer` in a `Column` to fill the remaining main-axis space.
 
 ```c
 Row("Toolbar",
@@ -55,14 +59,14 @@ Column("Card",
 }
 ```
 
-Using `HSpacer` inside a `Column` (or `VSpacer` inside a `Row`) has no visible effect — growth only applies on the parent's main axis.
+Growth applies on the parent's main axis, so `HSpacer` in a `Column`, or `VSpacer` in a `Row`, has no visible effect.
 
 ## Spacer (per-axis sizing)
 
-`HSpacer` / `VSpacer` hard-code their sizing. When you want a different shape — a fixed-height gap, a percentage spacer, or grow on both axes — use `Spacer(.width, .height)` and pass any sugar helper (`Fit()`, `Grow()`, `Fixed(n)`, `Percent(p)`):
+For a fixed gap, percentage gap, or growth on both axes, use `Spacer(.width, .height)` with `Fit()`, `Grow()`, `Fixed(n)`, or `Percent(p)`:
 
 ```c
-Spacer();                                       // fit / fit — zero-sized stub
+Spacer();                                       // fit / fit: zero-sized stub
 Spacer(.width  = Grow());                       // like HSpacer
 Spacer(.height = Grow());                       // like VSpacer
 Spacer(.width  = Grow(), .height = Grow());     // grow on both axes (fills parent)
@@ -70,7 +74,7 @@ Spacer(.height = Fixed(12));                    // 12px vertical gap in a Column
 Spacer(.width  = Percent(0.25f));               // 25% of parent's width
 ```
 
-Both fields default to `Fit()` — `Clay_SizingAxis` zero-initialises to `CLAY__SIZING_TYPE_FIT == 0`, so any axis you omit shrink-wraps. The opts struct:
+Both fields default to `Fit()` because `Clay_SizingAxis` zero-initializes to `CLAY__SIZING_TYPE_FIT == 0`. The options struct is:
 
 ```c
 typedef struct {
@@ -87,8 +91,8 @@ Both take an optional designated-initializer `CC_DividerOpts` struct:
 
 ```c
 typedef struct {
-    float    length;      // size along the divider's flow axis in px; <= 0 => grow
-    float    thickness;   // size across the divider's flow axis; 0 => 1.0
+    float    length;      // Size along the flow axis in px. <= 0 grows.
+    float    thickness;   // Size across the flow axis. 0 uses 1.0 px.
     CC_Color color;       // alpha == 0 => built-in mid-grey default
 } CC_DividerOpts;
 ```
@@ -123,7 +127,7 @@ Row("Inline", .layout = { .childGap = 12 }) {
 
 ### Fixed-length dividers
 
-Pass `.length` to draw a divider that doesn't span the full parent — useful for short separators between siblings:
+Set `.length` for a divider shorter than its parent:
 
 ```c
 Row("ButtonRow", .layout = { .childAlignment = { .y = AlignYCenter() } }) {
@@ -135,13 +139,13 @@ Row("ButtonRow", .layout = { .childAlignment = { .y = AlignYCenter() } }) {
 
 ## Limitations
 
-- **No theme hook.** `CC_DividerDefaultColor` is hard-coded. Callers that want a theme-aware default should pass `.color` explicitly.
+- Pass `.color` explicitly for a themed divider. `CC_DividerDefaultColor` is fixed.
 
-- **No hover / click.** Because the element is anonymous, `CC_Hovered` / `CC_Clicked` can't target it. If you need an interactive separator, promote it back to a named `Box` or `Button`.
+- An anonymous divider cannot be targeted by `CC_Hovered` or `CC_Clicked`. Use a named `Box` or `Button` for an interactive separator.
 
 ## See also
 
-- [Containers](Containers) — named, child-bearing elements.
-- [Layout](Layout) — `.childGap`, `.childAlignment`, and the full sizing model.
-- [Styling → Borders](Styling#borders) — `.border.width.betweenChildren` for Clay-native dividers drawn as part of the container, instead of as separate elements.
-- [Troubleshooting](Troubleshooting) — duplicate-ID errors and how leaf macros avoid them.
+- [Containers](Containers): named, child-bearing elements.
+- [Layout](Layout): `.childGap`, `.childAlignment`, and the full sizing model.
+- [Styling: borders](Styling#borders): `.border.width.betweenChildren` for Clay-native dividers drawn as part of the container, instead of as separate elements.
+- [Troubleshooting](Troubleshooting): duplicate-ID errors and how leaf macros avoid them.

@@ -1,6 +1,6 @@
 # Transitions
 
-ccompose wraps Clay's transition system with `DefineTransition` — a file-scope macro that generates enter/exit callbacks and a config function from high-level presets or raw Clay properties.
+`DefineTransition` generates enter and exit callbacks and a configuration function from presets or Clay properties. Declare it at file scope, then use the generated function in `.transition`.
 
 ## Quick start
 
@@ -46,15 +46,16 @@ DefineTransition(name, duration,
 | `.enter` | `CC_TransitionEffect` | `{}` | Effect applied when element appears |
 | `.exit` | `CC_TransitionEffect` | `{}` | Effect applied when element is removed |
 
-The macro must be called at **file scope** (not inside a function). It generates:
-- `name__enter__` / `name__exit__` — static callback functions
-- `name()` — a `static inline` function returning `CC_TransitionElementConfig`
+The macro must be called at file scope (not inside a function). It generates:
+
+- `name__enter__` / `name__exit__`: static callback functions
+- `name()`: a `static inline` function returning `CC_TransitionElementConfig`
 
 Reference it as `.transition = name()` in any container macro.
 
 ## CC_TransitionEffect
 
-Each side of a transition (enter or exit) is described by a `CC_TransitionEffect`:
+Set `.enter` and `.exit` with a `CC_TransitionEffect`:
 
 ### High-level presets
 
@@ -107,15 +108,22 @@ DefineTransition(expand_anim, 0.25f,
 
 Available flags: `CC_TRANSITION_PROPERTY_NONE`, `_X`, `_Y`, `_POSITION`, `_WIDTH`, `_HEIGHT`, `_DIMENSIONS`, `_BOUNDING_BOX`, `_BACKGROUND_COLOR`, `_OVERLAY_COLOR`, `_CORNER_RADIUS`, `_BORDER_COLOR`, `_BORDER_WIDTH`, `_BORDER`.
 
-`_POSITION` is `_X | _Y`; `_DIMENSIONS` is `_WIDTH | _HEIGHT`; `_BOUNDING_BOX` is `_POSITION | _DIMENSIONS`; `_BORDER` is `_BORDER_COLOR | _BORDER_WIDTH`. The high-level presets only auto-infer the single-axis flags (e.g. `.slideX` only sets `_X`, not `_POSITION`) — set the wider flag explicitly if you need it.
+| Combined flag | Includes |
+| --- | --- |
+| `_POSITION` | `_X` and `_Y` |
+| `_DIMENSIONS` | `_WIDTH` and `_HEIGHT` |
+| `_BOUNDING_BOX` | `_POSITION` and `_DIMENSIONS` |
+| `_BORDER` | `_BORDER_COLOR` and `_BORDER_WIDTH` |
+
+Presets infer individual flags. For example, `.slideX` sets `_X`. Set `.properties` explicitly to animate a combined group.
 
 ## Easing functions
 
-Four built-in easings, all following the same signature (`bool (*)(CC_TransitionArgs)`):
+Choose an easing function with signature `bool (*)(CC_TransitionArgs)`:
 
 | Function | Curve | Description |
 | --- | --- | --- |
-| `CC_EaseOut` | cubic ease-out | Fast start, slow finish. **Default.** |
+| `CC_EaseOut` | cubic ease-out | Fast start, slow finish. Default. |
 | `CC_Linear` | linear | Constant speed. |
 | `CC_EaseIn` | cubic ease-in | Slow start, fast finish. |
 | `CC_EaseInOut` | cubic ease-in-out | Slow start, fast middle, slow finish. |
@@ -174,7 +182,7 @@ if (showToast) {
 
 ### Smooth expand/collapse
 
-No enter/exit callbacks needed — Clay lerps between old and new sizes automatically:
+Clay interpolates between old and new sizes automatically when you select the dimension properties:
 
 ```c
 DefineTransition(expand_anim, 0.25f,
@@ -218,10 +226,10 @@ DefineTransition(fancy_panel, 0.4f,
 
 ## Performance notes
 
-- **Zero overhead when idle.** Clay short-circuits its transition pass when no elements are transitioning.
-- **No per-frame allocation.** Transition state lives in Clay's pre-allocated arena (200 slots by default).
-- **Callbacks are cheap.** `setInitialState` runs once when an element appears; `setFinalState` once when it starts exiting. Only the easing `handler` runs per-frame during active transitions.
-- **Cost scales with active transitions**, not total elements. Keep simultaneous animations under ~50 for smooth frame times.
+- Clay skips its transition pass when no elements are transitioning.
+- Transition state uses Clay's pre-allocated arena, with 200 slots by default.
+- `setInitialState` runs when an element appears, and `setFinalState` runs when it starts exiting. The easing `handler` runs each frame during an active transition.
+- Cost scales with active transitions. Keep simultaneous animations under roughly 50 for smooth frame times.
 
 ## Transition states
 
@@ -229,16 +237,16 @@ The `CC_TransitionState` enum (alias for `Clay_TransitionState`) describes where
 
 | Constant | Meaning |
 | --- | --- |
-| `CC_TRANSITION_STATE_IDLE` | Element is at rest; no transition is running. |
-| `CC_TRANSITION_STATE_ENTERING` | Element just appeared; enter callback runs the lerp. |
+| `CC_TRANSITION_STATE_IDLE` | Element is at rest. No transition is running. |
+| `CC_TRANSITION_STATE_ENTERING` | Element just appeared. Enter callback runs the lerp. |
 | `CC_TRANSITION_STATE_TRANSITIONING` | Element is mid-transition (e.g. animating between two positions on subsequent frames). |
-| `CC_TRANSITION_STATE_EXITING` | Element was removed; exit callback runs the lerp until it returns `true`. |
+| `CC_TRANSITION_STATE_EXITING` | Element was removed. Exit callback runs the lerp until it returns `true`. |
 
-You'll mostly interact with these through `DefineTransition`'s `.handler` — the `args.transitionState` field on each callback tells you which phase you're in.
+Read `args.transitionState` in the `DefineTransition` handler to select behavior for each phase.
 
 ## CC_* type aliases
 
-All Clay transition types have 1:1 `CC_*` aliases so you never need to touch `CLAY_*` names:
+Use the `CC_*` aliases or their equivalent Clay types:
 
 | CC_ alias | Clay original |
 | --- | --- |
@@ -251,5 +259,3 @@ All Clay transition types have 1:1 `CC_*` aliases so you never need to touch `CL
 | `CC_TransitionExitTrigger` | `Clay_TransitionExitTriggerType` |
 | `CC_TransitionInteraction` | `Clay_TransitionInteractionHandlingType` |
 | `CC_ExitTransitionOrdering` | `Clay_ExitTransitionSiblingOrdering` |
-
-You can also use Clay's raw types directly — both spellings are interchangeable.

@@ -1,6 +1,6 @@
 # Text
 
-`Text` emits a text **leaf** element. Unlike containers, it is not a scoped block — it is a single statement that adds one render command to Clay's layout.
+`Text` adds a leaf element with one text render command.
 
 ## `Text`
 
@@ -10,11 +10,11 @@ Text("Hello, world!",
      .fontSize  = 32);
 ```
 
-`Text(str, ...)` accepts any NUL-terminated `const char *` — string literal, stack buffer, or pointer into another string. Internally it routes the string through `CC_StrIntern()`, which copies the bytes into a process-lifetime string pool and hands Clay a stable pointer with `.isStaticallyAllocated = true`. That means:
+`Text(str, ...)` accepts a NUL-terminated `const char *`. `CC_StrIntern()` copies its bytes into a process-lifetime pool and gives Clay a stable pointer with `.isStaticallyAllocated = true`.
 
-- Caller buffers do **not** need to outlive the frame — interning copies the bytes.
-- String literals get the best cache behavior (the same literal interns to the same pointer).
-- Dynamic strings (`snprintf`, slicing, UTF-8 chunks) work out of the box:
+- Caller buffers can expire after the call because interning copies the bytes.
+- Repeated content reuses the same interned pointer.
+- Dynamic strings work with `snprintf`, slices, or UTF-8 buffers:
 
 ```c
 char buf[64];
@@ -22,7 +22,7 @@ snprintf(buf, sizeof buf, "FPS: %d", fps);
 Text(buf, .textColor = Color(200,200,200,255), .fontSize = 12);
 ```
 
-The intern pool grows as you add new strings — fine for UI labels, not a place to dump megabytes of unique text per frame.
+Each unique string remains in the intern pool for the process lifetime. Avoid passing large amounts of new text every frame.
 
 ## Style fields
 
@@ -30,18 +30,18 @@ Arguments map directly to `Clay_TextElementConfig`:
 
 | Field | Notes |
 | --- | --- |
-| `.textColor` | `Clay_Color`, 0–255 per channel |
+| `.textColor` | `Clay_Color`, 0 to 255 per channel |
 | `.fontId` | slot id from `CC_LoadFont` (default `0` = raylib default font, or whatever `CC_InitFont` set) |
 | `.fontSize` | integer pixel size (default: whatever `CC_InitFont` set, initially `16`) |
 | `.letterSpacing` | extra px between glyphs |
-| `.lineHeight` | px; `0` means "use the font's natural line height" |
+| `.lineHeight` | px. `0` means "use the font's natural line height" |
 | `.wrapMode` | `CC_TEXT_WRAP_WORDS` *(default)*, `CC_TEXT_WRAP_NEWLINES`, `CC_TEXT_WRAP_NONE` |
 | `.textAlignment` | `CC_TEXT_ALIGN_LEFT` *(default)*, `CC_TEXT_ALIGN_CENTER`, `CC_TEXT_ALIGN_RIGHT` |
 | `.userData` | arbitrary `void*` forwarded to every text render command |
 
 ## Fonts
 
-Slot `0` is always the raylib default font. To use a custom font, call `CC_LoadFont()` **after** `CC_Init()` and pass the returned id as `.fontId`:
+Slot `0` is always the raylib default font. To use a custom font, call `CC_LoadFont()` after `CC_Init()` and pass the returned id as `.fontId`:
 
 ```c
 int FONT_TITLE = CC_LoadFont("resources/Roboto-Bold.ttf", 42);
@@ -59,7 +59,7 @@ Or promote a loaded font to the project-wide default with `CC_InitFont()`:
 int FONT_BODY = CC_LoadFont("resources/Inter-Regular.ttf", 28);
 CC_InitFont(FONT_BODY, 16);   // global font id + global default size
 
-// Uses the global font and size — no .fontId, no .fontSize needed
+// Uses the global font and size: no .fontId, no .fontSize needed
 Text("Status", .textColor = Color(220,220,220,255));
 
 // Explicit override
@@ -68,22 +68,19 @@ Text("code", .fontId = FONT_MONO, .fontSize = 14,
              .textColor = Color(180,180,180,255));
 ```
 
-The two size arguments are independent. `CC_LoadFont`'s `base_size` is the
-size the glyph atlas is **rasterized** at — raise it for text that renders
-large, so it stays crisp. `CC_InitFont`'s `base_size` is the size text
-**renders** at when a `Text()` call omits `.fontSize`.
+`CC_LoadFont`'s `base_size` controls glyph atlas rasterization. Raise it for text that renders large. `CC_InitFont`'s `base_size` controls the default rendered size when `.fontSize` is omitted.
 
 ### Font-id precedence inside `Text`
 
-1. If `.fontId` is non-zero → explicit value wins.
-2. Otherwise → ccompose injects `CC_GetGlobalFontId()`.
-3. If no global font was set → falls back to `0` (raylib default font).
+1. A non-zero `.fontId` selects that font.
+2. Otherwise, `Text` uses `CC_GetGlobalFontId()`.
+3. If no global font is set, it uses slot `0`, raylib's default font.
 
 This means `.fontId = 0` is treated the same as omitting `.fontId` entirely.
 
 ### Default font size
 
-`.fontSize` of `0` (or omitted) falls back to `CC_GetGlobalFontSize()`, which starts at `CC_DEFAULT_FONT_SIZE` (`16`, defined in `include/ccompose.h`) and is changed by the second argument to `CC_InitFont()`. Set `.fontSize` explicitly when you care; rely on the default for ad-hoc labels.
+An omitted or zero `.fontSize` uses `CC_GetGlobalFontSize()`. Its initial value is `CC_DEFAULT_FONT_SIZE` (`16`), defined in `include/ccompose.h`. Change the default with `CC_InitFont`, or set `.fontSize` on an individual call.
 
 ## Wrapping
 
@@ -96,11 +93,11 @@ Text("This is a long block of text that will wrap at word boundaries...",
      .fontSize  = 14);
 ```
 
-- `CC_TEXT_WRAP_WORDS` *(default)* — break at word boundaries, respecting explicit `\n`.
-- `CC_TEXT_WRAP_NEWLINES` — only break at `\n`, never within a word.
-- `CC_TEXT_WRAP_NONE` — single line; overflow is handled by the container's `.clip`.
+- `CC_TEXT_WRAP_WORDS` *(default)*: break at word boundaries, respecting explicit `\n`.
+- `CC_TEXT_WRAP_NEWLINES`: only break at `\n`, never within a word.
+- `CC_TEXT_WRAP_NONE`: single line. Overflow is handled by the container's `.clip`.
 
-Wrapping requires the text's parent to have a bounded width on the wrap axis. In a `Column`/`Row` with `.sizing = { Grow(), ... }`, the width comes from the grandparent. A `Fit()`-sized parent won't wrap — there's nothing constraining the width.
+Give the parent a bounded width for text to wrap. A `Grow()` width can inherit that constraint from its parent. A `Fit()` parent has no width constraint to wrap against.
 
 ## Alignment
 
@@ -131,7 +128,7 @@ Column("Banner",
 
 ## Colors
 
-Text color comes from a **global default** that you can override per-call.
+Text color comes from a global default that you can override per-call.
 
 Set the project-wide default once with `CC_SetGlobalFontColor()` (defaults to `ColorHex(0xFFFFFF)`):
 
@@ -146,5 +143,5 @@ Per-call `.textColor` wins over the global. See [Lifecycle](Lifecycle#int-cc_set
 
 ## Performance notes
 
-- Clay caches text measurements by `(chars-pointer, length, font, size)`. Because `Text(...)` routes every string through `CC_StrIntern`, two calls with the *same content* always see the same interned pointer — so a `snprintf`'d `"FPS: 60"` hits the same cache entry as the literal `"FPS: 60"`. New content (one new value per frame) misses the cache and gets measured fresh; that's expected and cheap.
-- Extremely large text blocks can exhaust Clay's measure cache. If you hit `CLAY_ERROR_TYPE_TEXT_MEASUREMENT_CAPACITY_EXCEEDED`, call `Clay_SetMaxMeasureTextCacheWordCount(n)` after `CC_Init()`.
+- Clay caches measurements by `(chars-pointer, length, font, size)`. `CC_StrIntern` reuses the pointer for matching content, so a formatted `"FPS: 60"` can share a cache entry with the same literal. New content requires a fresh measurement.
+- For `CLAY_ERROR_TYPE_TEXT_MEASUREMENT_CAPACITY_EXCEEDED`, increase the cache with `Clay_SetMaxMeasureTextCacheWordCount(n)` after `CC_Init()`.
