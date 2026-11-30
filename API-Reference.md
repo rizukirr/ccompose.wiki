@@ -115,6 +115,9 @@ Leaves with no id and no block. Safe to use in loops.
 | `CC_PROGRESS_INFINITE` | `-1.0f` | Pass as `value` for an animated, indeterminate indicator. | [Progress](Progress#the-value) |
 | `CC_LinearProgressOpts`, `CC_CircularProgressOpts` | structs | Field structs for the two macros. | [Progress](Progress) |
 | `CC_LinearProgress`, `CC_CircularProgress` | functions | What the macros call. | |
+| `TextInput` | `TextInput(const char *id, CC_TextEdit *edit, .sizing, .padding, .background, .border, .borderFocused, .textColor, .placeholderColor, .caretColor, .selectionColor, .cornerRadius, .fontId, .fontSize, .placeholder)` | Single-line text field, returns a `CC_TextInputEvent` bitmask. | [Text input](Text-Input) |
+| `CC_TextEdit`, `CC_TextEditSet`, `CC_TextEditApply` | struct, functions | Editing state of a field and the pure edit operations. | [Text input](Text-Input) |
+| `CC_TextInputFocused`, `CC_TextInputBlur` | functions | Query or drop keyboard focus. | [Text input](Text-Input) |
 
 ## Shadow
 

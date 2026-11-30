@@ -18,6 +18,7 @@
 - [Layout](Layout)
 - [Spacer and divider](Spacer-and-Divider)
 - [Progress](Progress)
+- [Text input](Text-Input)
 - [Styling](Styling)
 - [Interaction](Interaction)
 - [Floating](Floating)
