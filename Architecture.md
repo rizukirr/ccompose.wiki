@@ -59,7 +59,7 @@ expands (roughly) to:
 ```c
 for (CC_Scope cc_scope_42_ = CC_OpenElement(
          CC_StrIntern("Root"),                           // interned CC_String
-         CLAY_TOP_TO_BOTTOM,
+         CC_TOP_TO_BOTTOM,
          (Clay_ElementDeclaration){
              .backgroundColor = (Clay_Color){18,18,20,255},
          });

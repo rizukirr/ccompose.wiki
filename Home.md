@@ -39,27 +39,31 @@ int main(void) {
 ## Navigation
 
 ### Getting started
-- **[Getting Started](Getting-Started)** — build on Linux / macOS / Windows, first program, headless build
-- **[Lifecycle](Lifecycle)** — `CC_Init`, the frame loop, fonts, window configuration
-- **[Architecture](Architecture)** — how ccompose, Clay, and raylib fit together
+- **[Getting Started](Getting-Started)**: build, run the demo, first program
+- **[Building](Building)**: per-platform builds, cross-compiling, headless, CMake options, using ccompose in your project
+- **[Web (WASM)](Web)**: Emscripten build, `CC_RUN_LOOP`, link flags, assets
+- **[Lifecycle](Lifecycle)**: `CC_Init`, the frame loop, fonts, window configuration
+- **[Architecture](Architecture)**: how ccompose, Clay, and raylib fit together
 
 ### Building UI
-- **[Containers](Containers)** — `Column`, `Row`, `Box`, `Element` and the control-flow rules
-- **[Text](Text)** — the `Text` macro, font loading, global color, wrap & alignment
-- **[Images](Images)** — `Image`, `CC_ImageRef`, scale modes, rounded corners, texture loading
-- **[Layout](Layout)** — sizing (`Fit` / `Grow` / `Fixed` / `Percent`), padding, child gap, alignment
-- **[Spacer & Divider](Spacer-and-Divider)** — auto-id flexible spacers and rule lines
-- **[Progress](Progress)** — `LinearProgress` and `CircularProgress`, with a value or animated
-- **[Styling](Styling)** — background, corner radius, borders, shadows, aspect ratio
-- **[Interaction](Interaction)** — `Button` with default hover and press feedback, `CC_Hovered`, `CC_Clicked`
-- **[Floating](Floating)** — tooltips, modals, anchored overlays
-- **[Scroll & Clip](Scroll)** — `CC_Scroll`, drag + wheel input, `.clip` viewports
-- **[Custom Drawing](Custom-Drawing)** — escape hatch for arbitrary raylib draw calls inside the layout
-- **[Transitions](Transitions)** — `DefineTransition`, slide/fade presets, easing functions
+- **[Containers](Containers)**: `Column`, `Row`, `Box`, `Element` and the control-flow rules
+- **[Text](Text)**: the `Text` macro, font loading, global color, wrap & alignment
+- **[Images](Images)**: `Image`, `CC_ImageRef`, scale modes, rounded corners, texture loading
+- **[Layout](Layout)**: sizing (`Fit` / `Grow` / `Fixed` / `Percent`), padding, child gap, alignment
+- **[Spacer & Divider](Spacer-and-Divider)**: auto-id flexible spacers and rule lines
+- **[Progress](Progress)**: `LinearProgress` and `CircularProgress`, with a value or animated
+- **[Styling](Styling)**: background, corner radius, borders, shadows, aspect ratio
+- **[Interaction](Interaction)**: `Button` with default hover and press feedback, `CC_Hovered`, `CC_Clicked`
+- **[Floating](Floating)**: tooltips, modals, anchored overlays
+- **[Scroll & Clip](Scroll)**: `CC_Scroll`, drag + wheel input, `.clip` viewports
+- **[Custom Drawing](Custom-Drawing)**: escape hatch for arbitrary raylib draw calls inside the layout
+- **[Transitions](Transitions)**: `DefineTransition`, slide/fade presets, easing functions
 
 ### Reference
-- **[Headless Mode](Headless-Mode)** — `CCOMPOSE_NO_BACKEND`, CI & test patterns
-- **[Troubleshooting](Troubleshooting)** — common build & runtime mistakes
+- **[API Reference](API-Reference)**: every public macro, function, type and constant on one page
+- **[Raylib Integration](Raylib-Integration)**: mixing raw raylib calls with ccompose
+- **[Headless Mode](Headless-Mode)**: `CCOMPOSE_NO_BACKEND`, CI & test patterns
+- **[Troubleshooting](Troubleshooting)**: common build & runtime mistakes
 
 ## Minimum viable program
 
@@ -81,4 +85,4 @@ while (CC_Running()) {
 CC_Shutdown();
 ```
 
-See [Getting Started](Getting-Started) for the CMake commands and platform notes.
+See [Getting Started](Getting-Started) for the CMake commands and [Building](Building) for platform notes.

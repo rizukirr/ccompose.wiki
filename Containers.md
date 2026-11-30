@@ -18,7 +18,7 @@ Ids hash by content, not by pointer identity — two source sites passing the sa
 
 ## Column
 
-`Column("id", ...)` lays out children top-to-bottom (`CLAY_TOP_TO_BOTTOM`). Children are separated by `.layout.childGap` pixels.
+`Column("id", ...)` lays out children top-to-bottom (`CC_TOP_TO_BOTTOM`). Children are separated by `.layout.childGap` pixels.
 
 ```c
 Column("Sidebar",
@@ -50,7 +50,7 @@ Column("List",
 
 ## Row
 
-`Row("id", ...)` lays out children left-to-right (`CLAY_LEFT_TO_RIGHT`). Use `.layout.childAlignment.y = AlignYCenter()` to vertically center them within the row's height.
+`Row("id", ...)` lays out children left-to-right (`CC_LEFT_TO_RIGHT`). Use `.layout.childAlignment.y = AlignYCenter()` to vertically center them within the row's height.
 
 ```c
 Row("Toolbar",
@@ -139,7 +139,7 @@ Clay has no z-stack layout mode, so `Box` builds one. The first child stays in n
 `Element(direction, "id", ...)` is what `Column` and `Row` are built on. Reach for it when you need to pick the layout direction at runtime:
 
 ```c
-Element(orientation == VERTICAL ? CLAY_TOP_TO_BOTTOM : CLAY_LEFT_TO_RIGHT,
+Element(orientation == VERTICAL ? CC_TOP_TO_BOTTOM : CC_LEFT_TO_RIGHT,
         "Toolbar",
         .layout = { .childGap = 8 }) {
     /* children */

@@ -35,8 +35,8 @@ Arguments map directly to `Clay_TextElementConfig`:
 | `.fontSize` | integer pixel size (default: whatever `CC_InitFont` set, initially `16`) |
 | `.letterSpacing` | extra px between glyphs |
 | `.lineHeight` | px; `0` means "use the font's natural line height" |
-| `.wrapMode` | `CLAY_TEXT_WRAP_WORDS` *(default)*, `CLAY_TEXT_WRAP_NEWLINES`, `CLAY_TEXT_WRAP_NONE` |
-| `.textAlignment` | `CLAY_TEXT_ALIGN_LEFT` *(default)*, `CLAY_TEXT_ALIGN_CENTER`, `CLAY_TEXT_ALIGN_RIGHT` |
+| `.wrapMode` | `CC_TEXT_WRAP_WORDS` *(default)*, `CC_TEXT_WRAP_NEWLINES`, `CC_TEXT_WRAP_NONE` |
+| `.textAlignment` | `CC_TEXT_ALIGN_LEFT` *(default)*, `CC_TEXT_ALIGN_CENTER`, `CC_TEXT_ALIGN_RIGHT` |
 | `.userData` | arbitrary `void*` forwarded to every text render command |
 
 ## Fonts
@@ -91,20 +91,33 @@ This means `.fontId = 0` is treated the same as omitting `.fontId` entirely.
 
 ```c
 Text("This is a long block of text that will wrap at word boundaries...",
-     .wrapMode  = CLAY_TEXT_WRAP_WORDS,
+     .wrapMode  = CC_TEXT_WRAP_WORDS,
      .textColor = Color(220,220,220,255),
      .fontSize  = 14);
 ```
 
-- `CLAY_TEXT_WRAP_WORDS` *(default)* — break at word boundaries, respecting explicit `\n`.
-- `CLAY_TEXT_WRAP_NEWLINES` — only break at `\n`, never within a word.
-- `CLAY_TEXT_WRAP_NONE` — single line; overflow is handled by the container's `.clip`.
+- `CC_TEXT_WRAP_WORDS` *(default)* — break at word boundaries, respecting explicit `\n`.
+- `CC_TEXT_WRAP_NEWLINES` — only break at `\n`, never within a word.
+- `CC_TEXT_WRAP_NONE` — single line; overflow is handled by the container's `.clip`.
 
 Wrapping requires the text's parent to have a bounded width on the wrap axis. In a `Column`/`Row` with `.sizing = { Grow(), ... }`, the width comes from the grandparent. A `Fit()`-sized parent won't wrap — there's nothing constraining the width.
 
 ## Alignment
 
-`.textAlignment` controls the alignment of wrapped lines *within the text block's own bounding box*. To center a text leaf inside its parent container, use the parent's `.layout.childAlignment` instead:
+`.textAlignment` controls the alignment of wrapped lines *within the text block's own bounding box*:
+
+- `CC_TEXT_ALIGN_LEFT` *(default)*: lines start at the left edge.
+- `CC_TEXT_ALIGN_CENTER`: each line is centered.
+- `CC_TEXT_ALIGN_RIGHT`: lines end at the right edge.
+
+```c
+Text("Line one\nA longer line two",
+     .textAlignment = CC_TEXT_ALIGN_CENTER,
+     .textColor     = Color(220,220,220,255),
+     .fontSize      = 16);
+```
+
+The effect is only visible when the block has lines of different lengths, from wrapping or from explicit `\n`. To center a text leaf inside its parent container, use the parent's `.layout.childAlignment` instead:
 
 ```c
 Column("Banner",

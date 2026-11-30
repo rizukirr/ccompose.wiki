@@ -115,14 +115,17 @@ while (CC_Running()) {
         EndMode3D();
 
         // UI pass — ccompose render
-        Clay_Raylib_Render(commands, ccompose_fonts);
+        Clay_Raylib_Render(commands, my_fonts);
 
         DrawFPS(10, 10);                          // raylib HUD on top
     EndDrawing();
 }
 ```
 
-This is more rope than `CC_End()`, but you get to interleave passes however you want. `ccompose_fonts` is the public font table populated by `CC_LoadFont()` (slot 0 is the raylib default font).
+This is more rope than `CC_End()`, but you get to interleave passes however you want. Two things the public header doesn't give you here:
+
+- `Clay_Raylib_Render` is compiled into `libccompose` but not declared in `ccompose.h`. Declare it yourself: `void Clay_Raylib_Render(Clay_RenderCommandArray commands, Font *fonts);`
+- The font table `CC_LoadFont()` fills is private to ccompose. In this pattern, keep your own `Font my_fonts[]` (slot 0 = `GetFontDefault()`), load fonts with raylib's `LoadFontEx`, and use their array index as `.fontId`. Fonts loaded with `CC_LoadFont()` won't render correctly in this pattern.
 
 ## Loading raylib assets through ccompose
 
@@ -130,8 +133,8 @@ ccompose wraps the two raylib loaders most UI code needs:
 
 | ccompose | raylib equivalent | What you get |
 | --- | --- | --- |
-| `CC_LoadFont(path, size)` | `LoadFontEx` | A font id (uint) you pass into `.fontId`. Max `CC_MAX_FONTS` (16) custom slots. |
-| `CC_LoadImage(path)`      | `LoadTexture` | A `CC_Image` (raylib `Texture2D`) you pass to `Image(img, ...)`. |
+| `CC_LoadFont(path, size)` | `LoadFontEx` | An `int` font id you pass into `.fontId`. Up to 15 custom fonts (slot 0 is the default). Returns `-1` on failure. |
+| `CC_LoadImage(path)`      | `LoadTexture` | A raylib `Texture2D`. Pass its address to `ImgFill` / `ImgFit` / `ImgCrop` inside `Image("id", ...)`, and free it with `CC_UnloadImage`. |
 
 You can still call `LoadTexture` / `LoadFontEx` / `LoadShader` directly — ccompose only wraps the two paths it has macros for.
 

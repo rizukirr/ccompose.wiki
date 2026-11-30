@@ -70,7 +70,7 @@ Each Clay mode has a `CC_*` alias — the table shows both names:
 | --- | --- | --- |
 | `CC_ATTACH_TO_NONE` | `CLAY_ATTACH_TO_NONE` | Not floating — treated as a normal child. *(Default.)* |
 | `CC_ATTACH_TO_PARENT` | `CLAY_ATTACH_TO_PARENT` | Anchor to the element this block is nested inside. |
-| `CC_ATTACH_TO_ELEMENT_WITH_ID` | `CLAY_ATTACH_TO_ELEMENT_WITH_ID` | Anchor to the element whose id matches `.parentId`. Use `CC_ID("name").id` to produce the id. |
+| `CC_ATTACH_TO_ELEMENT_WITH_ID` | `CLAY_ATTACH_TO_ELEMENT_WITH_ID` | Anchor to the element whose id matches `.parentId`. Use `CLAY_ID("name").id` to produce the id. |
 | `CC_ATTACH_TO_ROOT` | `CLAY_ATTACH_TO_ROOT` | Anchor to the root element (the whole window). |
 
 **Floating is only active when `.attachTo != CC_ATTACH_TO_NONE`.** Omitting `.floating` entirely or leaving it zero-initialized keeps the element in normal flow.
@@ -187,7 +187,7 @@ if (user_menu_open) {
            .backgroundColor = Color(30, 30, 36, 255),
            .cornerRadius    = RadiusAll(6),
            .floating        = { .attachTo = CC_ATTACH_TO_ELEMENT_WITH_ID,
-                                .parentId = CC_ID("UserMenuBtn").id,
+                                .parentId = CLAY_ID("UserMenuBtn").id,
                                 .attachPoints = {
                                     .element = CC_ATTACH_POINT_LEFT_TOP,
                                     .parent  = CC_ATTACH_POINT_LEFT_BOTTOM,
@@ -201,7 +201,7 @@ if (user_menu_open) {
 }
 ```
 
-`.parentId` takes the hashed id as a uint — `CC_ID("name").id`.
+`.parentId` takes the hashed id as a uint — `CLAY_ID("name").id` (or `CC_IDI("name", i).id` for indexed ids).
 
 ## Z-index
 
@@ -219,5 +219,5 @@ Stacking is purely numeric — higher values draw on top. There's no automatic z
 
 - **Floating elements don't contribute to parent sizing.** An anchor `Box("Anchor")` with `Fit()` sizing won't grow to fit its floating children — they live outside the layout pass.
 - **`.zIndex` only orders within siblings that also have `.floating` set.** A non-floating element and a floating one are ordered by tree position, not by `.zIndex`.
-- **`.parentId` takes a hashed id.** Use `CC_ID("name").id`, not the string "name".
+- **`.parentId` takes a hashed id.** Use `CLAY_ID("name").id`, not the string "name".
 - **Pointer events hit the topmost floating element by default.** Use `.pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH` to let clicks pass through (e.g. for a purely visual scrim that shouldn't absorb clicks).

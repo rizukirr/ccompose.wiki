@@ -115,7 +115,7 @@ Column("Centered",
 
 ## Layout direction
 
-`Column` forces `CLAY_TOP_TO_BOTTOM`, `Row` forces `CLAY_LEFT_TO_RIGHT`, `Box` layers its children instead of flowing them (see [Containers](Containers#box)). Setting `.layout.layoutDirection` on these is overwritten by the macro.
+`Column` forces `CC_TOP_TO_BOTTOM`, `Row` forces `CC_LEFT_TO_RIGHT`, `Box` layers its children instead of flowing them (see [Containers](Containers#box)). Setting `.layout.layoutDirection` on these is overwritten by the macro.
 
 If you need a runtime-chosen direction, use `Element(direction, ...)` instead — see [Containers → Element](Containers#element--the-generic-form).
 

@@ -4,6 +4,8 @@
 
 ### Getting started
 - [Getting Started](Getting-Started)
+- [Building](Building)
+- [Web (WASM)](Web)
 - [Lifecycle](Lifecycle)
 - [Architecture](Architecture)
 
@@ -22,6 +24,7 @@
 - [Transitions](Transitions)
 
 ### Reference
+- [API Reference](API-Reference)
 - [Raylib Integration](Raylib-Integration)
 - [Headless Mode](Headless-Mode)
 - [Troubleshooting](Troubleshooting)

@@ -122,7 +122,7 @@ Clay_SetMaxMeasureTextCacheWordCount(32768);
 
 ### `CLAY_ERROR_TYPE_FLOATING_CONTAINER_PARENT_NOT_FOUND`
 
-A floating element set `.floating.attachTo = CLAY_ATTACH_TO_ELEMENT_WITH_ID` with a `.parentId` that doesn't match any element in the current frame. Make sure:
+A floating element set `.floating.attachTo = CC_ATTACH_TO_ELEMENT_WITH_ID` with a `.parentId` that doesn't match any element in the current frame. Make sure:
 
 - The anchor element with that id is actually declared earlier in the layout.
 - You're passing `CLAY_ID("name").id` (the hashed `uint32_t`), not the raw string `"name"`.
@@ -146,7 +146,7 @@ Clay doesn't clip by default. Set `.clip = { .horizontal = true, .vertical = tru
 Two possible causes:
 
 1. The parent has `Fit()` sizing on the wrap axis. `Fit()` shrink-wraps around children — there's no bound for text to wrap against. Switch the parent to `Grow()` or `Fixed(px)`.
-2. `.wrapMode = CLAY_TEXT_WRAP_NONE` was explicitly set. Default is `CLAY_TEXT_WRAP_WORDS`.
+2. `.wrapMode = CC_TEXT_WRAP_NONE` was explicitly set. Default is `CC_TEXT_WRAP_WORDS`.
 
 ### Custom font loaded but not shown
 
@@ -167,7 +167,7 @@ Make sure the parent `Column`'s `.layout.childGap` is set and that each `Button`
 
 ### raylib fetched from source fails on Linux
 
-You're missing X11/GL development headers. Install them (see [Getting Started → Build — Linux / macOS](Getting-Started#build--linux--macos)), or install a raylib package so CMake doesn't fall back to FetchContent.
+You're missing X11/GL development headers. Install them (see [Building → Linux](Building#linux)), or install a raylib package so CMake doesn't fall back to FetchContent.
 
 ### `find_package(raylib)` picks up the wrong version
 

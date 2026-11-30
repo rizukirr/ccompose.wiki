@@ -6,7 +6,7 @@ ccompose's interaction helpers sit on top of Clay's `Clay_PointerOver()`. Every 
 | --- | --- |
 | `CC_Hovered("id")` | Macro — `true` while the mouse is over the element. |
 | `CC_Clicked("id")` | Macro — `true` on the frame the left mouse button was **pressed** while hovering the element. |
-| `Button("id", ...)` | Scoped-block macro, same shape as `Row`/`Column`/`Box`. Opens a `CLAY_LEFT_TO_RIGHT` element and lowers its background alpha while hovered or pressed. Pairs with `CC_Hovered` / `CC_Clicked`. |
+| `Button("id", ...)` | Scoped-block macro, same shape as `Row`/`Column`/`Box`. Opens a `CC_LEFT_TO_RIGHT` element and lowers its background alpha while hovered or pressed. Pairs with `CC_Hovered` / `CC_Clicked`. |
 
 ccompose follows the **immediate-mode query idiom** (like Dear ImGui): you declare the UI element and query its state by id. Clay tracks pointer state against the previous frame's layout, so the first frame a button becomes visible it will not register a hover until the next `CC_Begin` tick.
 
@@ -91,7 +91,7 @@ if (CC_Clicked("Delete")) confirm_delete();
     CC_BUTTON_IMPL_(CC_SCOPE_NAME_(__COUNTER__), CC__Str(id_literal), __VA_ARGS__)
 ```
 
-Button opens a `CLAY_LEFT_TO_RIGHT` element through `CC_OpenButton`. It has the same scoped-block shape as `Row` and the same full `Clay_ElementDeclaration` field access, plus one default behavior: pointer feedback on the background color.
+Button opens a `CC_LEFT_TO_RIGHT` element through `CC_OpenButton`. It has the same scoped-block shape as `Row` and the same full `Clay_ElementDeclaration` field access, plus one default behavior: pointer feedback on the background color.
 
 | Pointer state | Background alpha |
 | --- | --- |

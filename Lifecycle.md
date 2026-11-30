@@ -46,6 +46,29 @@ Unloads custom fonts, closes the raylib window, and frees the Clay arena. Safe t
 
 Returns `!WindowShouldClose()` in the raylib backend — use it as your main-loop condition. In [headless mode](Headless-Mode) it always returns `true`, so your code must break out of the loop itself.
 
+#### Quitting
+
+`WindowShouldClose()` becomes true when the user clicks the window's close button or presses raylib's exit key, which is `ESC` by default. ccompose has no quit API of its own. Use raylib directly:
+
+```c
+SetExitKey(KEY_NULL);           // after CC_Init(): ESC no longer quits
+                                // or SetExitKey(KEY_Q) to pick another key
+
+bool quit = false;
+while (CC_Running() && !quit) {
+    CC_Begin();
+    Column("Root", .layout = { .sizing = { Grow(), Grow() } }) {
+        if (CC_Clicked("Quit")) quit = true;
+        Button("Quit", .layout = { .padding = PadAll(12) }) {
+            Text("Quit", .fontSize = 16);
+        }
+    }
+    CC_End();
+}
+```
+
+`SetExitKey` and `KEY_*` come from raylib, which `ccompose.h` includes when the raylib backend is on. Call `SetExitKey` after `CC_Init()`, because the window doesn't exist before that. For keyboard shortcuts, call raylib's `IsKeyPressed(KEY_...)` inside the frame. Under [Web (WASM)](Web), `CC_RUN_LOOP` hands the loop to the browser, so a `quit` flag has no effect: the page keeps running until the tab closes.
+
 ### `void CC_Begin(void)`
 
 Starts a new frame. Reads raylib's input state (window size, mouse position, mouse button, scroll wheel, frame time), forwards it into Clay via `Clay_SetLayoutDimensions` / `Clay_SetPointerState` / `Clay_UpdateScrollContainers`, then calls `Clay_BeginLayout()`. After this, container and text macros record into Clay's layout.
@@ -139,7 +162,7 @@ Common errors you'll see in development:
 
 ## Fonts
 
-Slot 0 is always the raylib default font. Custom fonts are loaded into slots 1..`CC_MAX_FONTS-1` (up to 16 total custom slots).
+Slot 0 is always the raylib default font. Custom fonts go into slots 1 to 15, so you can load up to 15 of them. `CC_LoadFont` returns `-1` when the table is full, when the file fails to load, or when it is called before `CC_Init()`.
 
 ### `int CC_LoadFont(const char *path, int base_size)`
 
