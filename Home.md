@@ -1,5 +1,9 @@
 # ccompose
 
+> [!warning]
+> This wiki is not maintained anymore, already moved to our official [website](https://rizukirr.github.io/ccompose-web)
+
+
 ccompose is a C11 wrapper around [Clay](https://github.com/nicbarker/clay) that adds declarative blocks inspired by Jetpack Compose to Clay's immediate-mode layout engine. It includes an optional [raylib](https://www.raylib.com/) rendering backend.
 
 ```c
